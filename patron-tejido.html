@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Conversor de Imagen a Patrón de Tejido</title>
+  <title>Conversor de Imagen a Patrón Plus-Plus</title>
   <style>
     :root {
       --bg: #f6f4f0;
@@ -13,6 +13,9 @@
       --accent: #c85a32;
       --accent-hover: #a84623;
       --border: #e2ddd5;
+      --warn-bg: #fff4e5;
+      --warn-border: #f0b45b;
+      --warn-text: #8a4b00;
     }
 
     * {
@@ -47,14 +50,14 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 380px 1fr;
       gap: 20px;
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 0 auto;
       align-items: start;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .layout {
         grid-template-columns: 1fr;
       }
@@ -206,28 +209,74 @@
       margin-top: 4px;
     }
 
-    /* Paleta de hilos */
-    .palette-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
+    /* Paleta y stock de fichas */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
     }
 
-    .swatch-item {
+    @media (max-width: 440px) {
+      .palette-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-card {
       position: relative;
-      width: 34px;
-      height: 34px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      background: #faf9f7;
+      border: 1px solid var(--border);
       border-radius: 8px;
-      border: 2px solid rgba(0, 0, 0, 0.15);
-      cursor: pointer;
-      transition: transform 0.1s;
+      transition: border-color 0.12s, background-color 0.12s;
     }
 
-    .swatch-item.active-brush {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
-      transform: scale(1.05);
+    .color-card.active-brush {
+      border-color: var(--accent);
+      background: #fff6f2;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+    }
+
+    .color-meta {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .color-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+
+    .color-hex {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .limit-input {
+      width: 56px !important;
+      padding: 4px 5px !important;
+      font-size: 0.78rem !important;
+      text-align: center;
+      flex-shrink: 0;
     }
 
     .swatch-remove {
@@ -247,20 +296,37 @@
       display: none;
     }
 
-    .swatch-item:hover .swatch-remove {
+    .color-card:hover .swatch-remove {
       display: block;
+    }
+
+    .stock-summary {
+      font-size: 0.78rem;
+      padding: 6px 9px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      background: #f5f2eb;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .stock-summary.warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
     }
 
     .add-color-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
       margin-bottom: 12px;
     }
 
     input[type="color"] {
-      width: 44px;
-      height: 36px;
+      width: 40px;
+      height: 34px;
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 2px;
@@ -281,7 +347,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      padding: 5px 0;
+      padding: 6px 0;
       border-bottom: 1px solid #ece7df;
       font-size: 0.84rem;
     }
@@ -290,10 +356,22 @@
       border-bottom: none;
     }
 
+    .badge-builtin {
+      display: inline-block;
+      font-size: 0.68rem;
+      background: #e9e3d7;
+      color: #4f4a44;
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
     .saved-palette-dots {
       display: flex;
       gap: 3px;
       align-items: center;
+      margin-top: 2px;
     }
 
     .mini-dot {
@@ -411,6 +489,17 @@
       min-height: 20px;
     }
 
+    .pattern-alert {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 0.83rem;
+      display: none;
+    }
+
     .legend {
       margin-top: 14px;
       display: flex;
@@ -429,6 +518,12 @@
       font-size: 0.82rem;
     }
 
+    .legend-item.over-limit {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
     .legend-dot {
       width: 14px;
       height: 14px;
@@ -440,8 +535,8 @@
 <body>
 
   <header>
-    <h1>🧶 Conversor de Imagen a Patrón de Tejido</h1>
-    <p>Sube una imagen, recorta la zona que quieras, elige tus hilos y obtén tu patrón.</p>
+    <h1>🧩 Conversor de Imagen a Patrón Plus-Plus</h1>
+    <p>Sube una imagen, recorta la zona que quieras, ajusta tus fichas disponibles y obtén tu patrón.</p>
   </header>
 
   <main class="layout">
@@ -474,7 +569,7 @@
         </div>
         <div class="grid-inputs">
           <div>
-            <label for="colsInput">Ancho (puntos)</label>
+            <label for="colsInput">Ancho (fichas)</label>
             <input type="number" id="colsInput" value="30" min="5" max="120" />
           </div>
           <div>
@@ -495,7 +590,7 @@
 
         <label class="checkbox-row">
           <input type="checkbox" id="autoEnhance" checked />
-          Realce automático para tejido
+          Realce automático para patrón
         </label>
         <p class="hint" style="margin-left: 22px;">
           Aumenta contraste, viveza y simplifica tonos antes de convertir.
@@ -506,27 +601,34 @@
           <select id="ditheringSelect">
             <option value="none">Sin dithering (colores planos)</option>
             <option value="floyd-steinberg">Floyd-Steinberg (suave y clásico)</option>
-            <option value="atkinson">Atkinson (alto contraste, limpio)</option>
-            <option value="bayer4">Ordenado Bayer 4×4 (tramado regular)</option>
             <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
+            <option value="burkes">Burkes (difuminado equilibrado)</option>
           </select>
         </div>
       </div>
 
-      <!-- 3. Colores de hilos y Paletas guardadas -->
+      <!-- 3. Colores y Stock de fichas -->
       <div class="section">
-        <h2>3. Colores de tus hilos</h2>
+        <h2>3. Colores y stock de fichas</h2>
         <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 8px;">
-          Se recuerdan automáticamente. Haz clic en un color para usarlo como pincel.
+          Haz clic en un color para usarlo como pincel. Escribe un máximo de piezas si tienes stock limitado (vacío = ∞).
         </p>
-        <div id="paletteList" class="palette-list"></div>
+
+        <div id="paletteList" class="palette-grid"></div>
+
+        <div id="stockSummary" class="stock-summary">
+          Todos los colores sin límite de piezas.
+        </div>
 
         <div class="add-color-row">
           <input type="color" id="newColorPicker" value="#e07a5f" />
-          <button type="button" class="btn-small" id="addColorBtn" style="padding: 8px 12px;">
-            + Añadir hilo
+          <button type="button" class="btn-small" id="addColorBtn" style="padding: 8px 10px;">
+            + Añadir color
           </button>
-          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a los colores iniciales">
+          <button type="button" class="btn-small" id="clearLimitsBtn" style="padding: 8px 10px;" title="Quitar todos los límites de piezas">
+            Quitar límites
+          </button>
+          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a Plus-Plus Basic">
             Restaurar
           </button>
         </div>
@@ -534,14 +636,12 @@
         <div class="saved-palettes-box">
           <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas guardadas</label>
           <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-            <input type="text" id="paletteNameInput" placeholder="Ej. Tonos pastel..." />
+            <input type="text" id="paletteNameInput" placeholder="Guardar paleta en este navegador..." />
             <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
               Guardar
             </button>
           </div>
-          <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);">
-            No hay paletas guardadas todavía.
-          </div>
+          <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
         </div>
       </div>
 
@@ -573,8 +673,10 @@
         <canvas id="patternCanvas" style="display: none;"></canvas>
       </div>
 
+      <div id="patternAlert" class="pattern-alert"></div>
+
       <div id="infoBar" class="info-bar">
-        Pasa el ratón sobre la cuadrícula para ver la fila y columna, o haz clic para pintar con el hilo seleccionado.
+        Pasa el ratón sobre la cuadrícula para ver la fila y columna, o haz clic para pintar con la ficha seleccionada.
       </div>
 
       <div id="legend" class="legend"></div>
@@ -582,34 +684,51 @@
   </main>
 
   <script>
-    // --- Constantes ---
-    const STORAGE_ACTIVE_PALETTE = "patronTejido_activePalette_v1";
-    const STORAGE_SAVED_PALETTES = "patronTejido_savedPalettes_v1";
-
-    const DEFAULT_PALETTE = [
-      "#ffffff", // Blanco
-      "#1f1f1f", // Negro
-      "#d62828", // Rojo
-      "#003049", // Azul marino
-      "#f77f00", // Naranja
-      "#fcbf49", // Amarillo
-      "#2a9d8f", // Verde
-      "#eae2b7"  // Crema / Beige
+    // =========================================================================
+    // PALETAS INTEGRADAS EN LA WEB (Fáciles de ampliar en GitHub en el futuro)
+    // Para añadir otra paleta, copia el bloque completo y cámbiale id, name y colors.
+    // =========================================================================
+    const BUILTIN_PALETTES = [
+      {
+        id: "plusplus-basic",
+        name: "Plus-Plus Basic",
+        colors: [
+          { name: "Rojo",     hex: "#E52521" },
+          { name: "Naranja",  hex: "#F77F00" },
+          { name: "Amarillo", hex: "#FFD60A" },
+          { name: "Verde",    hex: "#2A9D8F" },
+          { name: "Azul",     hex: "#1D6FD6" },
+          { name: "Morado",   hex: "#7B2CBF" },
+          { name: "Marrón",   hex: "#7F4F24" },
+          { name: "Gris",     hex: "#8D99AE" },
+          { name: "Blanco",   hex: "#F8F9FA" },
+          { name: "Negro",    hex: "#1B1B1E" }
+        ]
+      }
+      /* Ejemplo para añadir otra paleta en el futuro:
+      ,{
+        id: "plusplus-pastel",
+        name: "Plus-Plus Pastel",
+        colors: [
+          { name: "Rosa",   hex: "#F4ACB7" },
+          { name: "Menta",  hex: "#9BF6FF" }
+        ]
+      }
+      */
     ];
 
-    const BAYER_4X4 = [
-      [ 0,  8,  2, 10],
-      [12,  4, 14,  6],
-      [ 3, 11,  1,  9],
-      [15,  7, 13,  5]
-    ];
+    // --- Claves de almacenamiento local (solo para personalizaciones rápidas en el navegador) ---
+    const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v1";
+    const STORAGE_SAVED_PALETTES = "patronPlusPlus_savedPalettes_v1";
+    const STORAGE_COLOR_LIMITS   = "patronPlusPlus_colorLimits_v1";
 
     // --- Estado ---
     let palette = loadActivePalette();
     let savedPalettes = loadSavedPalettes();
+    let colorLimits = loadColorLimits(); // Mapa { "#HEX": number }
     let activeBrushIndex = 0;
     let loadedImage = null;
-    let cropRect = { x: 0, y: 0, w: 0, h: 0 }; // En coordenadas reales de la imagen
+    let cropRect = { x: 0, y: 0, w: 0, h: 0 };
     let cropDragState = null;
     let patternData = [];
     let gridCols = 30;
@@ -628,8 +747,10 @@
     const autoEnhance = document.getElementById("autoEnhance");
     const ditheringSelect = document.getElementById("ditheringSelect");
     const paletteList = document.getElementById("paletteList");
+    const stockSummary = document.getElementById("stockSummary");
     const newColorPicker = document.getElementById("newColorPicker");
     const addColorBtn = document.getElementById("addColorBtn");
+    const clearLimitsBtn = document.getElementById("clearLimitsBtn");
     const resetPaletteBtn = document.getElementById("resetPaletteBtn");
     const paletteNameInput = document.getElementById("paletteNameInput");
     const savePaletteBtn = document.getElementById("savePaletteBtn");
@@ -639,6 +760,7 @@
     const downloadBtn = document.getElementById("downloadBtn");
     const patternCanvas = document.getElementById("patternCanvas");
     const placeholderMsg = document.getElementById("placeholderMsg");
+    const patternAlert = document.getElementById("patternAlert");
     const infoBar = document.getElementById("infoBar");
     const legendDiv = document.getElementById("legend");
     const ctx = patternCanvas.getContext("2d");
@@ -646,16 +768,55 @@
     const MARGIN = 28;
     const CELL_SIZE = 20;
 
-    // --- Persistencia (localStorage) ---
+    // --- Utilidades de colores y paletas ---
+    function normalizeHex(hex) {
+      return String(hex || "#000000").trim().toUpperCase();
+    }
+
+    function findKnownColorName(hex) {
+      const target = normalizeHex(hex);
+      for (const p of BUILTIN_PALETTES) {
+        const found = p.colors.find((c) => normalizeHex(c.hex) === target);
+        if (found) return found.name;
+      }
+      return null;
+    }
+
+    function normalizeColorList(list) {
+      return list.map((item) => {
+        if (typeof item === "string") {
+          const hex = normalizeHex(item);
+          return { name: findKnownColorName(hex) || hex, hex };
+        }
+        const hex = normalizeHex(item.hex);
+        return {
+          name: item.name || findKnownColorName(hex) || hex,
+          hex
+        };
+      });
+    }
+
+    function getColorDisplayName(hex) {
+      const target = normalizeHex(hex);
+      const inPalette = palette.find((c) => c.hex === target);
+      if (inPalette && inPalette.name && inPalette.name !== target) {
+        return inPalette.name;
+      }
+      return findKnownColorName(target) || target;
+    }
+
+    // --- Persistencia ---
     function loadActivePalette() {
       try {
         const raw = localStorage.getItem(STORAGE_ACTIVE_PALETTE);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length >= 2) return parsed;
+          if (Array.isArray(parsed) && parsed.length >= 2) {
+            return normalizeColorList(parsed);
+          }
         }
       } catch (e) {}
-      return [...DEFAULT_PALETTE];
+      return normalizeColorList(BUILTIN_PALETTES[0].colors);
     }
 
     function saveActivePalette() {
@@ -681,7 +842,24 @@
       } catch (e) {}
     }
 
-    // --- Utilidades ---
+    function loadColorLimits() {
+      try {
+        const raw = localStorage.getItem(STORAGE_COLOR_LIMITS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function persistColorLimits() {
+      try {
+        localStorage.setItem(STORAGE_COLOR_LIMITS, JSON.stringify(colorLimits));
+      } catch (e) {}
+    }
+
+    // --- Utilidades matemáticas / color ---
     function hexToRgb(hex) {
       const clean = hex.replace("#", "");
       const num = parseInt(clean, 16);
@@ -708,26 +886,10 @@
       );
     }
 
-    function findClosestPaletteColor(r, g, b) {
-      let minDist = Infinity;
-      let closestHex = palette[0];
-      const target = { r, g, b };
-
-      for (const hex of palette) {
-        const rgb = hexToRgb(hex);
-        const dist = colorDistance(target, rgb);
-        if (dist < minDist) {
-          minDist = dist;
-          closestHex = hex;
-        }
-      }
-      return closestHex;
-    }
-
     // --- Recorte interactivo ---
     function setupCropCanvas() {
       if (!loadedImage) return;
-      const maxW = 320;
+      const maxW = 340;
       const maxH = 220;
       const ratio = Math.min(maxW / loadedImage.width, maxH / loadedImage.height, 1);
       cropCanvas.width = Math.max(120, Math.round(loadedImage.width * ratio));
@@ -744,13 +906,10 @@
       const ch = cropRect.h * scale;
 
       cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
-
-      // Imagen completa oscurecida
       cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
       cropCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
       cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
 
-      // Zona seleccionada iluminada
       cropCtx.save();
       cropCtx.beginPath();
       cropCtx.rect(cx, cy, cw, ch);
@@ -758,12 +917,10 @@
       cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
       cropCtx.restore();
 
-      // Borde del recorte
       cropCtx.strokeStyle = "#ffffff";
       cropCtx.lineWidth = 2;
       cropCtx.strokeRect(cx, cy, cw, ch);
 
-      // Líneas guía suaves (regla de tercios)
       cropCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
       cropCtx.lineWidth = 1;
       for (let i = 1; i <= 2; i++) {
@@ -778,7 +935,6 @@
         cropCtx.stroke();
       }
 
-      // 8 tiradores (esquinas y centros de bordes)
       const handles = getCropHandles(cx, cy, cw, ch);
       for (const h of handles) {
         cropCtx.fillStyle = "#ffffff";
@@ -890,7 +1046,6 @@
           h: origRect.h
         };
       } else {
-        // Redimensionar desde uno de los 8 tiradores
         let left = origRect.x;
         let top = origRect.y;
         let right = origRect.x + origRect.w;
@@ -915,7 +1070,6 @@
     function finishCropDrag() {
       if (!cropDragState) return;
       if (cropDragState.mode === "new" && (cropRect.w < 12 || cropRect.h < 12)) {
-        // Evitar recortes diminutos por un clic accidental
         cropRect = { ...cropDragState.origRect };
         drawCropCanvas();
       } else {
@@ -936,7 +1090,7 @@
       generatePattern();
     });
 
-    // --- Preprocesado transparente (Contraste + Saturación + Posterización) ---
+    // --- Preprocesado transparente ---
     function preprocessPixels(data, width, height, enhance, applyPosterize) {
       const count = width * height;
       const out = new Float32Array(count * 3);
@@ -1002,18 +1156,104 @@
       return out;
     }
 
-    // --- Renderizar paleta activa ---
+    // --- Renderizar paleta activa y stock ---
+    function getCurrentGridTotal() {
+      const c = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
+      const r = Math.max(5, Math.min(120, parseInt(rowsInput.value, 10) || 30));
+      return c * r;
+    }
+
+    function updateStockSummary() {
+      const totalCells = getCurrentGridTotal();
+      let limitedColorsCount = 0;
+      let hasUnlimited = false;
+      let finiteSum = 0;
+
+      for (const c of palette) {
+        const lim = colorLimits[c.hex];
+        if (lim !== undefined && lim !== null && lim !== "") {
+          limitedColorsCount++;
+          finiteSum += Math.max(0, parseInt(lim, 10) || 0);
+        } else {
+          hasUnlimited = true;
+        }
+      }
+
+      if (limitedColorsCount === 0) {
+        stockSummary.className = "stock-summary";
+        stockSummary.textContent = `Todos los colores sin límite (patrón actual: ${totalCells} fichas).`;
+        return;
+      }
+
+      if (!hasUnlimited && finiteSum < totalCells) {
+        stockSummary.className = "stock-summary warning";
+        stockSummary.textContent = `⚠ Stock total: ${finiteSum} fichas para ${totalCells} necesarias (faltan ${totalCells - finiteSum}).`;
+      } else {
+        stockSummary.className = "stock-summary";
+        stockSummary.textContent = hasUnlimited
+          ? `${limitedColorsCount} color(es) limitados · Resto ilimitado (patrón: ${totalCells} fichas).`
+          : `Stock total disponible: ${finiteSum} fichas (patrón: ${totalCells} fichas).`;
+      }
+    }
+
     function renderPalette() {
       paletteList.innerHTML = "";
-      palette.forEach((hex, index) => {
-        const item = document.createElement("div");
-        item.className = "swatch-item" + (index === activeBrushIndex ? " active-brush" : "");
-        item.style.backgroundColor = hex;
-        item.title = `Hilo ${hex} (clic para pintar con este color)`;
+      palette.forEach((colorObj, index) => {
+        const card = document.createElement("div");
+        card.className = "color-card" + (index === activeBrushIndex ? " active-brush" : "");
 
-        item.addEventListener("click", () => {
+        const swatchBtn = document.createElement("div");
+        swatchBtn.className = "swatch-btn";
+        swatchBtn.style.backgroundColor = colorObj.hex;
+        swatchBtn.title = `Usar ${colorObj.name} como pincel`;
+        swatchBtn.addEventListener("click", () => {
           activeBrushIndex = index;
           renderPalette();
+        });
+
+        const meta = document.createElement("div");
+        meta.className = "color-meta";
+        meta.title = `${colorObj.name} (${colorObj.hex}) — Clic para pintar`;
+        meta.addEventListener("click", () => {
+          activeBrushIndex = index;
+          renderPalette();
+        });
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "color-name";
+        nameEl.textContent = colorObj.name;
+
+        const hexEl = document.createElement("div");
+        hexEl.className = "color-hex";
+        hexEl.textContent = colorObj.hex;
+
+        meta.appendChild(nameEl);
+        meta.appendChild(hexEl);
+
+        const limitInput = document.createElement("input");
+        limitInput.type = "number";
+        limitInput.min = "0";
+        limitInput.className = "limit-input";
+        limitInput.placeholder = "∞";
+        limitInput.title = `Máximo de fichas ${colorObj.name} (vacío = sin límite)`;
+        if (colorLimits[colorObj.hex] !== undefined && colorLimits[colorObj.hex] !== "") {
+          limitInput.value = colorLimits[colorObj.hex];
+        }
+
+        let limitDebounce = null;
+        limitInput.addEventListener("input", () => {
+          const val = limitInput.value.trim();
+          if (val === "") {
+            delete colorLimits[colorObj.hex];
+          } else {
+            colorLimits[colorObj.hex] = Math.max(0, parseInt(val, 10) || 0);
+          }
+          persistColorLimits();
+          updateStockSummary();
+          if (loadedImage) {
+            clearTimeout(limitDebounce);
+            limitDebounce = setTimeout(generatePattern, 220);
+          }
         });
 
         const removeBtn = document.createElement("button");
@@ -1023,7 +1263,7 @@
         removeBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           if (palette.length <= 2) {
-            alert("Necesitas al menos 2 colores de hilo para generar un patrón.");
+            alert("Necesitas al menos 2 colores para generar un patrón.");
             return;
           }
           palette.splice(index, 1);
@@ -1035,87 +1275,105 @@
           if (loadedImage) generatePattern();
         });
 
-        item.appendChild(removeBtn);
-        paletteList.appendChild(item);
+        card.appendChild(swatchBtn);
+        card.appendChild(meta);
+        card.appendChild(limitInput);
+        card.appendChild(removeBtn);
+        paletteList.appendChild(card);
       });
+
+      updateStockSummary();
     }
 
-    // --- Renderizar paletas guardadas ---
-    function renderSavedPalettes() {
-      if (savedPalettes.length === 0) {
-        savedPalettesList.innerHTML = "No hay paletas guardadas todavía.";
-        return;
+    // --- Renderizar paletas guardadas (integradas + locales) ---
+    function createSavedPaletteRow(item, isBuiltin, localIdx) {
+      const row = document.createElement("div");
+      row.className = "saved-palette-item";
+
+      const left = document.createElement("div");
+      left.style.overflow = "hidden";
+
+      const nameEl = document.createElement("div");
+      nameEl.style.fontWeight = "600";
+      nameEl.style.color = "var(--text)";
+      nameEl.textContent = item.name;
+      if (isBuiltin) {
+        const badge = document.createElement("span");
+        badge.className = "badge-builtin";
+        badge.textContent = "Integrada";
+        nameEl.appendChild(badge);
       }
 
-      savedPalettesList.innerHTML = "";
-      savedPalettes.forEach((item, idx) => {
-        const row = document.createElement("div");
-        row.className = "saved-palette-item";
+      const dots = document.createElement("div");
+      dots.className = "saved-palette-dots";
+      const normalized = normalizeColorList(item.colors);
+      normalized.slice(0, 10).forEach((c) => {
+        const d = document.createElement("span");
+        d.className = "mini-dot";
+        d.style.backgroundColor = c.hex;
+        dots.appendChild(d);
+      });
+      if (normalized.length > 10) {
+        const extra = document.createElement("span");
+        extra.textContent = `+${normalized.length - 10}`;
+        extra.style.fontSize = "0.75rem";
+        dots.appendChild(extra);
+      }
 
-        const left = document.createElement("div");
-        left.style.overflow = "hidden";
+      left.appendChild(nameEl);
+      left.appendChild(dots);
 
-        const nameEl = document.createElement("div");
-        nameEl.style.fontWeight = "600";
-        nameEl.style.color = "var(--text)";
-        nameEl.textContent = item.name;
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "4px";
 
-        const dots = document.createElement("div");
-        dots.className = "saved-palette-dots";
-        item.colors.slice(0, 8).forEach((c) => {
-          const d = document.createElement("span");
-          d.className = "mini-dot";
-          d.style.backgroundColor = c;
-          dots.appendChild(d);
-        });
-        if (item.colors.length > 8) {
-          const extra = document.createElement("span");
-          extra.textContent = `+${item.colors.length - 8}`;
-          extra.style.fontSize = "0.75rem";
-          dots.appendChild(extra);
-        }
+      const loadBtn = document.createElement("button");
+      loadBtn.className = "btn-small";
+      loadBtn.textContent = "Usar";
+      loadBtn.addEventListener("click", () => {
+        palette = normalizeColorList(item.colors);
+        activeBrushIndex = 0;
+        saveActivePalette();
+        renderPalette();
+        if (loadedImage) generatePattern();
+      });
+      actions.appendChild(loadBtn);
 
-        left.appendChild(nameEl);
-        left.appendChild(dots);
-
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "4px";
-
-        const loadBtn = document.createElement("button");
-        loadBtn.className = "btn-small";
-        loadBtn.textContent = "Usar";
-        loadBtn.addEventListener("click", () => {
-          palette = [...item.colors];
-          activeBrushIndex = 0;
-          saveActivePalette();
-          renderPalette();
-          if (loadedImage) generatePattern();
-        });
-
+      if (!isBuiltin) {
         const delBtn = document.createElement("button");
         delBtn.className = "btn-small";
         delBtn.textContent = "🗑";
         delBtn.title = "Borrar esta paleta";
         delBtn.addEventListener("click", () => {
-          savedPalettes.splice(idx, 1);
+          savedPalettes.splice(localIdx, 1);
           persistSavedPalettes();
           renderSavedPalettes();
         });
-
-        actions.appendChild(loadBtn);
         actions.appendChild(delBtn);
+      }
 
-        row.appendChild(left);
-        row.appendChild(actions);
-        savedPalettesList.appendChild(row);
+      row.appendChild(left);
+      row.appendChild(actions);
+      return row;
+    }
+
+    function renderSavedPalettes() {
+      savedPalettesList.innerHTML = "";
+      BUILTIN_PALETTES.forEach((bp) => {
+        savedPalettesList.appendChild(createSavedPaletteRow(bp, true, -1));
+      });
+      savedPalettes.forEach((sp, idx) => {
+        savedPalettesList.appendChild(createSavedPaletteRow(sp, false, idx));
       });
     }
 
     addColorBtn.addEventListener("click", () => {
-      const newHex = newColorPicker.value.toLowerCase();
-      if (!palette.includes(newHex)) {
-        palette.push(newHex);
+      const newHex = normalizeHex(newColorPicker.value);
+      if (!palette.some((c) => c.hex === newHex)) {
+        palette.push({
+          name: findKnownColorName(newHex) || newHex,
+          hex: newHex
+        });
         activeBrushIndex = palette.length - 1;
         saveActivePalette();
         renderPalette();
@@ -1123,8 +1381,15 @@
       }
     });
 
+    clearLimitsBtn.addEventListener("click", () => {
+      colorLimits = {};
+      persistColorLimits();
+      renderPalette();
+      if (loadedImage) generatePattern();
+    });
+
     resetPaletteBtn.addEventListener("click", () => {
-      palette = [...DEFAULT_PALETTE];
+      palette = normalizeColorList(BUILTIN_PALETTES[0].colors);
       activeBrushIndex = 0;
       saveActivePalette();
       renderPalette();
@@ -1141,9 +1406,9 @@
         (p) => p.name.toLowerCase() === name.toLowerCase()
       );
       if (existing >= 0) {
-        savedPalettes[existing].colors = [...palette];
+        savedPalettes[existing].colors = palette.map((c) => ({ ...c }));
       } else {
-        savedPalettes.push({ name, colors: [...palette] });
+        savedPalettes.push({ name, colors: palette.map((c) => ({ ...c })) });
       }
       paletteNameInput.value = "";
       persistSavedPalettes();
@@ -1158,24 +1423,31 @@
       } else {
         rowsInput.value = size;
       }
+      updateStockSummary();
       if (loadedImage) generatePattern();
     }
 
     function updateAspectRows() {
       if (!loadedImage || cropRect.w <= 0) return;
-      const cols = Math.max(5, Math.min(120, parseInt(colsInput.value) || 30));
+      const cols = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
       const ratio = cropRect.h / cropRect.w;
       rowsInput.value = Math.max(5, Math.min(120, Math.round(cols * ratio)));
     }
 
     colsInput.addEventListener("input", () => {
       if (keepAspect.checked) updateAspectRows();
+      updateStockSummary();
+    });
+
+    rowsInput.addEventListener("input", () => {
+      updateStockSummary();
     });
 
     keepAspect.addEventListener("change", () => {
       rowsInput.disabled = keepAspect.checked;
       if (keepAspect.checked && loadedImage) {
         updateAspectRows();
+        updateStockSummary();
         generatePattern();
       }
     });
@@ -1206,12 +1478,200 @@
           cropWrapper.style.display = "block";
           setupCropCanvas();
           if (keepAspect.checked) updateAspectRows();
+          updateStockSummary();
           generatePattern();
         };
         img.src = event.target.result;
       };
       reader.readAsDataURL(file);
     });
+
+    // --- Algoritmo de cuantización con difusión serpentina y límites de stock ---
+    function runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, ditherMode, enforceCap) {
+      const buf = new Float32Array(srcBuffer);
+      const P = palette.length;
+      const counts = new Array(P).fill(0);
+      const remaining = limits.slice();
+      const grid = Array.from({ length: rows }, () => Array(cols));
+      let overflowCount = 0;
+
+      const addError = (r, c, errR, errG, errB, weight) => {
+        if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+        const idx = (r * cols + c) * 3;
+        buf[idx]     = clamp(buf[idx]     + errR * weight, -80, 335);
+        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -80, 335);
+        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -80, 335);
+      };
+
+      for (let r = 0; r < rows; r++) {
+        // Escaneo serpentina para evitar artefactos direccionales
+        const dir = (r % 2 === 0) ? 1 : -1;
+        const cStart = (dir === 1) ? 0 : cols - 1;
+        const cEnd = (dir === 1) ? cols : -1;
+
+        for (let c = cStart; c !== cEnd; c += dir) {
+          const idx = (r * cols + c) * 3;
+          const oldR = clamp(buf[idx]);
+          const oldG = clamp(buf[idx + 1]);
+          const oldB = clamp(buf[idx + 2]);
+          const target = { r: oldR, g: oldG, b: oldB };
+
+          let bestK = -1;
+          let bestCost = Infinity;
+
+          for (let k = 0; k < P; k++) {
+            const available = enforceCap ? (remaining[k] > 0) : (limits[k] > 0);
+            if (!available) continue;
+            const cost = colorDistance(target, palRgbs[k]) + penalties[k];
+            if (cost < bestCost) {
+              bestCost = cost;
+              bestK = k;
+            }
+          }
+
+          // Si el usuario agotó TODO su stock total, completar sin límite para no dejar huecos
+          if (bestK === -1) {
+            overflowCount++;
+            for (let k = 0; k < P; k++) {
+              if (limits[k] === 0) continue;
+              const dist = colorDistance(target, palRgbs[k]);
+              if (dist < bestCost) {
+                bestCost = dist;
+                bestK = k;
+              }
+            }
+            if (bestK === -1) {
+              for (let k = 0; k < P; k++) {
+                const dist = colorDistance(target, palRgbs[k]);
+                if (dist < bestCost) {
+                  bestCost = dist;
+                  bestK = k;
+                }
+              }
+            }
+          }
+
+          grid[r][c] = palette[bestK].hex;
+          counts[bestK]++;
+          if (enforceCap && remaining[bestK] > 0) {
+            remaining[bestK]--;
+          }
+
+          if (ditherMode !== "none") {
+            const newRgb = palRgbs[bestK];
+            const errR = oldR - newRgb.r;
+            const errG = oldG - newRgb.g;
+            const errB = oldB - newRgb.b;
+
+            if (ditherMode === "floyd-steinberg") {
+              addError(r,     c + dir, errR, errG, errB, 7 / 16);
+              addError(r + 1, c - dir, errR, errG, errB, 3 / 16);
+              addError(r + 1, c,       errR, errG, errB, 5 / 16);
+              addError(r + 1, c + dir, errR, errG, errB, 1 / 16);
+            } else if (ditherMode === "sierra-lite") {
+              addError(r,     c + dir, errR, errG, errB, 2 / 4);
+              addError(r + 1, c - dir, errR, errG, errB, 1 / 4);
+              addError(r + 1, c,       errR, errG, errB, 1 / 4);
+            } else if (ditherMode === "burkes") {
+              addError(r,     c + dir,     errR, errG, errB, 8 / 32);
+              addError(r,     c + 2 * dir, errR, errG, errB, 4 / 32);
+              addError(r + 1, c - 2 * dir, errR, errG, errB, 2 / 32);
+              addError(r + 1, c - dir,     errR, errG, errB, 4 / 32);
+              addError(r + 1, c,           errR, errG, errB, 8 / 32);
+              addError(r + 1, c + dir,     errR, errG, errB, 4 / 32);
+              addError(r + 1, c + 2 * dir, errR, errG, errB, 2 / 32);
+            }
+          }
+        }
+      }
+
+      return { grid, counts, overflowCount };
+    }
+
+    function solvePattern(srcBuffer, cols, rows, requestedDither) {
+      const P = palette.length;
+      const palRgbs = palette.map((c) => hexToRgb(c.hex));
+      const limits = palette.map((c) => {
+        const v = colorLimits[c.hex];
+        return (v !== undefined && v !== null && v !== "") ? Math.max(0, parseInt(v, 10) || 0) : Infinity;
+      });
+
+      const hasLimits = limits.some((l) => l < Infinity);
+      const penalties = new Array(P).fill(0);
+
+      if (!hasLimits) {
+        const res = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, requestedDither, false);
+        return { grid: res.grid, overflowCount: 0, autoMixed: false };
+      }
+
+      // Comprobar si con la configuración actual ya hay exceso respecto a los límites
+      let effectiveDither = requestedDither;
+      let initial = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
+      let anyExceeded = initial.counts.some((cnt, k) => cnt > limits[k]);
+
+      if (!anyExceeded) {
+        return { grid: initial.grid, overflowCount: 0, autoMixed: false };
+      }
+
+      // Si estaba en "Sin dithering" pero hace falta mezclar tonos por falta de stock,
+      // activamos dithering suave automáticamente para lograr la transición cromática.
+      let autoMixed = false;
+      if (effectiveDither === "none") {
+        effectiveDither = "floyd-steinberg";
+        autoMixed = true;
+      }
+
+      // Ajuste iterativo de penalización por escasez para repartir las fichas limitadas
+      // por toda la imagen y sustituir el resto con los colores vecinos mediante dithering.
+      const steps = new Array(P).fill(90);
+      const prevSign = new Array(P).fill(0);
+      let bestPenalties = penalties.slice();
+      let bestScore = Infinity;
+
+      const MAX_ITERS = 28;
+      for (let iter = 0; iter < MAX_ITERS; iter++) {
+        const pass = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
+
+        let score = 0;
+        for (let k = 0; k < P; k++) {
+          if (limits[k] === Infinity || limits[k] === 0) continue;
+          if (pass.counts[k] > limits[k]) {
+            score += (pass.counts[k] - limits[k]) * 1.2;
+          } else if (penalties[k] > 0) {
+            score += (limits[k] - pass.counts[k]) * 1.5;
+          }
+        }
+
+        if (score < bestScore) {
+          bestScore = score;
+          bestPenalties = penalties.slice();
+          if (score === 0) break;
+        }
+
+        for (let k = 0; k < P; k++) {
+          if (limits[k] === Infinity || limits[k] === 0) continue;
+          const diff = pass.counts[k] - limits[k];
+          if (diff > 0) {
+            if (prevSign[k] < 0) steps[k] *= 0.6;
+            const ratio = Math.min(2, Math.max(0.2, diff / Math.max(1, limits[k])));
+            penalties[k] += steps[k] * ratio;
+            prevSign[k] = 1;
+          } else if (diff < 0 && penalties[k] > 0) {
+            if (prevSign[k] > 0) steps[k] *= 0.6;
+            const ratio = Math.min(1.5, Math.max(0.2, -diff / Math.max(1, limits[k])));
+            penalties[k] = Math.max(0, penalties[k] - steps[k] * ratio);
+            prevSign[k] = -1;
+          }
+        }
+      }
+
+      const finalPass = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, bestPenalties, effectiveDither, true);
+      return {
+        grid: finalPass.grid,
+        overflowCount: finalPass.overflowCount,
+        autoMixed
+      };
+    }
 
     // --- Generar y refrescar patrón ---
     generateBtn.addEventListener("click", () => {
@@ -1229,8 +1689,8 @@
     function generatePattern() {
       if (!loadedImage) return;
 
-      gridCols = Math.max(5, Math.min(120, parseInt(colsInput.value) || 30));
-      gridRows = Math.max(5, Math.min(120, parseInt(rowsInput.value) || 30));
+      gridCols = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
+      gridRows = Math.max(5, Math.min(120, parseInt(rowsInput.value, 10) || 30));
 
       const tempCanvas = document.createElement("canvas");
       tempCanvas.width = gridCols;
@@ -1239,7 +1699,6 @@
 
       tempCtx.fillStyle = "#ffffff";
       tempCtx.fillRect(0, 0, gridCols, gridRows);
-      // Dibujar únicamente la zona recortada
       tempCtx.drawImage(
         loadedImage,
         cropRect.x,
@@ -1263,75 +1722,17 @@
         ditherMode === "none"
       );
 
-      patternData = Array.from({ length: gridRows }, () => Array(gridCols));
+      const solution = solvePattern(buffer, gridCols, gridRows, ditherMode);
+      patternData = solution.grid;
 
-      const addError = (r, c, errR, errG, errB, weight) => {
-        if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
-        const idx = (r * gridCols + c) * 3;
-        buffer[idx] += errR * weight;
-        buffer[idx + 1] += errG * weight;
-        buffer[idx + 2] += errB * weight;
-      };
-
-      if (ditherMode === "none") {
-        for (let r = 0; r < gridRows; r++) {
-          for (let c = 0; c < gridCols; c++) {
-            const idx = (r * gridCols + c) * 3;
-            patternData[r][c] = findClosestPaletteColor(
-              buffer[idx],
-              buffer[idx + 1],
-              buffer[idx + 2]
-            );
-          }
-        }
-      } else if (ditherMode === "bayer4") {
-        const spread = 64;
-        for (let r = 0; r < gridRows; r++) {
-          for (let c = 0; c < gridCols; c++) {
-            const idx = (r * gridCols + c) * 3;
-            const threshold = (BAYER_4X4[r % 4][c % 4] / 16 - 0.5) * spread;
-            const cr = clamp(buffer[idx] + threshold);
-            const cg = clamp(buffer[idx + 1] + threshold);
-            const cb = clamp(buffer[idx + 2] + threshold);
-            patternData[r][c] = findClosestPaletteColor(cr, cg, cb);
-          }
-        }
+      if (solution.overflowCount > 0) {
+        patternAlert.style.display = "block";
+        patternAlert.textContent = `⚠ Tu stock limitado no alcanzó para cubrir toda la cuadrícula: faltaron ${solution.overflowCount} fichas, por lo que las últimas celdas se completaron sin límite.`;
+      } else if (solution.autoMixed) {
+        patternAlert.style.display = "block";
+        patternAlert.textContent = `ℹ Límite de stock aplicado: se ha activado mezcla cromática con dithering para compensar los colores con menos fichas.`;
       } else {
-        for (let r = 0; r < gridRows; r++) {
-          for (let c = 0; c < gridCols; c++) {
-            const idx = (r * gridCols + c) * 3;
-            const oldR = clamp(buffer[idx]);
-            const oldG = clamp(buffer[idx + 1]);
-            const oldB = clamp(buffer[idx + 2]);
-
-            const closestHex = findClosestPaletteColor(oldR, oldG, oldB);
-            const newRgb = hexToRgb(closestHex);
-            patternData[r][c] = closestHex;
-
-            const errR = oldR - newRgb.r;
-            const errG = oldG - newRgb.g;
-            const errB = oldB - newRgb.b;
-
-            if (ditherMode === "floyd-steinberg") {
-              addError(r, c + 1, errR, errG, errB, 7 / 16);
-              addError(r + 1, c - 1, errR, errG, errB, 3 / 16);
-              addError(r + 1, c, errR, errG, errB, 5 / 16);
-              addError(r + 1, c + 1, errR, errG, errB, 1 / 16);
-            } else if (ditherMode === "atkinson") {
-              const w = 1 / 8;
-              addError(r, c + 1, errR, errG, errB, w);
-              addError(r, c + 2, errR, errG, errB, w);
-              addError(r + 1, c - 1, errR, errG, errB, w);
-              addError(r + 1, c, errR, errG, errB, w);
-              addError(r + 1, c + 1, errR, errG, errB, w);
-              addError(r + 2, c, errR, errG, errB, w);
-            } else if (ditherMode === "sierra-lite") {
-              addError(r, c + 1, errR, errG, errB, 2 / 4);
-              addError(r + 1, c - 1, errR, errG, errB, 1 / 4);
-              addError(r + 1, c, errR, errG, errB, 1 / 4);
-            }
-          }
-        }
+        patternAlert.style.display = "none";
       }
 
       placeholderMsg.style.display = "none";
@@ -1414,7 +1815,7 @@
       }
     }
 
-    // --- Conteo de puntos por color ---
+    // --- Conteo de fichas por color ---
     function updateLegend() {
       const counts = {};
       for (let r = 0; r < gridRows; r++) {
@@ -1428,11 +1829,17 @@
       Object.entries(counts)
         .sort((a, b) => b[1] - a[1])
         .forEach(([hex, count]) => {
+          const limit = colorLimits[hex];
+          const hasLimit = limit !== undefined && limit !== null && limit !== "";
+          const overLimit = hasLimit && count > parseInt(limit, 10);
+          const labelName = getColorDisplayName(hex);
+
           const item = document.createElement("div");
-          item.className = "legend-item";
+          item.className = "legend-item" + (overLimit ? " over-limit" : "");
+          const countText = hasLimit ? `${count} / ${limit}` : `${count}`;
           item.innerHTML = `
             <span class="legend-dot" style="background:${hex}"></span>
-            <span>${hex}: <strong>${count}</strong> puntos</span>
+            <span>${labelName}: <strong>${countText}</strong> fichas</span>
           `;
           legendDiv.appendChild(item);
         });
@@ -1460,10 +1867,11 @@
       if (patternData.length === 0) return;
       const cell = getCellFromMouse(e);
       if (cell) {
-        const color = patternData[cell.row][cell.col];
-        infoBar.textContent = `Fila ${cell.row + 1}, Columna ${cell.col + 1} — Color: ${color}`;
+        const hex = patternData[cell.row][cell.col];
+        const name = getColorDisplayName(hex);
+        infoBar.textContent = `Fila ${cell.row + 1}, Columna ${cell.col + 1} — ${name} (${hex})`;
       } else {
-        infoBar.textContent = "Haz clic en un cuadro para pintarlo con el hilo seleccionado.";
+        infoBar.textContent = "Haz clic en un cuadro para pintarlo con la ficha seleccionada.";
       }
     });
 
@@ -1471,7 +1879,7 @@
       if (patternData.length === 0) return;
       const cell = getCellFromMouse(e);
       if (cell) {
-        patternData[cell.row][cell.col] = palette[activeBrushIndex];
+        patternData[cell.row][cell.col] = palette[activeBrushIndex].hex;
         drawPatternCanvas();
         updateLegend();
       }
@@ -1480,7 +1888,7 @@
     // --- Descargar imagen PNG ---
     downloadBtn.addEventListener("click", () => {
       const link = document.createElement("a");
-      link.download = `patron-tejido-${gridCols}x${gridRows}.png`;
+      link.download = `patron-plusplus-${gridCols}x${gridRows}.png`;
       link.href = patternCanvas.toDataURL("image/png");
       link.click();
     });
