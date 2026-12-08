@@ -108,7 +108,6 @@
       cursor: pointer;
     }
 
-    /* Zona de recorte interactivo */
     .crop-wrapper {
       margin-top: 10px;
       display: none;
@@ -209,7 +208,6 @@
       margin-top: 4px;
     }
 
-    /* Paleta y stock de fichas */
     .palette-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -455,7 +453,6 @@
       cursor: not-allowed;
     }
 
-    /* Zona del patrón ajustada a la pantalla */
     .canvas-header {
       display: flex;
       justify-content: space-between;
@@ -707,7 +704,6 @@
   <script>
     // =========================================================================
     // PALETAS INTEGRADAS EN LA WEB (Fáciles de ampliar en GitHub en el futuro)
-    // Para añadir otra paleta, copia el bloque completo y cámbiale id, name y colors.
     // =========================================================================
     const BUILTIN_PALETTES = [
       {
@@ -920,17 +916,16 @@
     }
 
     function getChroma(c) {
-      return (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)) / 255;
+      const r = clamp(c.r), g = clamp(c.g), b = clamp(c.b);
+      return (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
     }
 
-    function colorDistanceFlat(c1, c2) {
+    function colorDistanceChromaAware(c1, c2, chromaStrength) {
       const base = colorDistance(c1, c2);
       const chroma1 = getChroma(c1);
       const chroma2 = getChroma(c2);
-      // En modo plano ("Sin dithering"), evita que colores saturados (como azul cian)
-      // se conviertan en gris neutro solo por proximidad geométrica en RGB.
       if (chroma1 > 0.22 && chroma2 < 0.08) {
-        return base + (chroma1 - 0.15) * 320;
+        return base + (chroma1 - 0.15) * chromaStrength;
       }
       return base;
     }
@@ -1345,7 +1340,7 @@
       updateStockSummary();
     }
 
-    // --- Renderizar paletas guardadas (integradas + locales) ---
+    // --- Renderizar paletas guardadas ---
     function createSavedPaletteRow(item, isBuiltin, localIdx) {
       const row = document.createElement("div");
       row.className = "saved-palette-item";
@@ -1574,14 +1569,14 @@
       const P = palette.length;
       const counts = new Array(P).fill(0);
       const grid = Array.from({ length: rows }, () => Array(cols));
-      const distFn = (ditherMode === "none") ? colorDistanceFlat : colorDistance;
+      const chromaPenalty = (ditherMode === "none") ? 320 : 140;
 
       const addError = (r, c, errR, errG, errB, weight) => {
         if (r < 0 || r >= rows || c < 0 || c >= cols) return;
         const idx = (r * cols + c) * 3;
-        buf[idx]     = clamp(buf[idx]     + errR * weight, -255, 510);
-        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -255, 510);
-        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -255, 510);
+        buf[idx]     = clamp(buf[idx]     + errR * weight, -350, 605);
+        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -350, 605);
+        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -350, 605);
       };
 
       for (let r = 0; r < rows; r++) {
@@ -1591,16 +1586,18 @@
 
         for (let c = cStart; c !== cEnd; c += dir) {
           const idx = (r * cols + c) * 3;
-          const oldR = clamp(buf[idx]);
-          const oldG = clamp(buf[idx + 1]);
-          const oldB = clamp(buf[idx + 2]);
+          // NO recortar a [0, 255]: el error acumulado debe conservarse para que
+          // los tonos vecinos (azul/verde/blanco) compensen al gris.
+          const oldR = buf[idx];
+          const oldG = buf[idx + 1];
+          const oldB = buf[idx + 2];
           const target = { r: oldR, g: oldG, b: oldB };
 
           let bestK = -1;
           let bestDist = Infinity;
           for (let k = 0; k < P; k++) {
             if (limits[k] === 0) continue;
-            const d = distFn(target, palRgbs[k]);
+            const d = colorDistanceChromaAware(target, palRgbs[k], chromaPenalty);
             if (d < bestDist) {
               bestDist = d;
               bestK = k;
@@ -1642,7 +1639,7 @@
       return { grid, counts };
     }
 
-    // --- Optimizador 2D de Dithering con Stock Limitado (sin bandas ni bloques) ---
+    // --- Optimizador 2D de Dithering con Stock Limitado ---
     function solveConstrainedDither2D(rawBuffer, cols, rows, palRgbs, limits) {
       const N = cols * rows;
       const P = palette.length;
@@ -1713,16 +1710,13 @@
 
       for (let i = 0; i < N; i++) {
         const p = order[i];
-        const oR = origR[p], oG = origG[p], oB = origB[p];
+        const target = { r: origR[p], g: origG[p], b: origB[p] };
         let bestK = -1;
         let bestDist = Infinity;
 
         for (let k = 0; k < P; k++) {
           if (remaining[k] <= 0) continue;
-          const dr = palR[k] - oR;
-          const dg = palG[k] - oG;
-          const db = palB[k] - oB;
-          const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+          const d = colorDistanceChromaAware(target, palRgbs[k], 180);
           if (d < bestDist) {
             bestDist = d;
             bestK = k;
@@ -1733,10 +1727,7 @@
           overflowCount++;
           for (let k = 0; k < P; k++) {
             if (limits[k] === 0) continue;
-            const dr = palR[k] - oR;
-            const dg = palG[k] - oG;
-            const db = palB[k] - oB;
-            const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+            const d = colorDistanceChromaAware(target, palRgbs[k], 180);
             if (d < bestDist) {
               bestDist = d;
               bestK = k;
@@ -1779,7 +1770,9 @@
         }
       }
 
-      const W_PIXEL = 0.08;
+      // Peso equilibrado: impide mezclas absurdas (como rojo+verde para imitar gris)
+      // mientras mantiene suavizado 3x3 para evitar bloques uniformes.
+      const W_PIXEL = 0.55;
 
       function calcBlurDelta(p, dR, dG, dB) {
         const pr = (p / cols) | 0;
@@ -1934,11 +1927,24 @@
         return { grid: initial.grid, overflowCount: 0, constrainedActive: false };
       }
 
+      // Si el stock total ni siquiera llega al tamaño de la cuadrícula, avisamos y evitamos
+      // forzar colores ajenos al diseño (como rojo/naranja en una imagen azul).
+      const totalCapacity = limits.reduce((acc, l) => acc + l, 0);
+      if (totalCapacity < cols * rows) {
+        return {
+          grid: initial.grid,
+          overflowCount: (cols * rows) - totalCapacity,
+          constrainedActive: false,
+          insufficientTotal: true
+        };
+      }
+
       const opt = solveConstrainedDither2D(rawBuffer, cols, rows, palRgbs, limits);
       return {
         grid: opt.grid,
         overflowCount: opt.overflowCount,
-        constrainedActive: true
+        constrainedActive: true,
+        insufficientTotal: false
       };
     }
 
@@ -1991,12 +1997,15 @@
       const solution = solvePattern(flatBuffer, rawBuffer, gridCols, gridRows, ditherMode);
       patternData = solution.grid;
 
-      if (solution.overflowCount > 0) {
+      if (solution.insufficientTotal) {
         patternAlert.style.display = "block";
-        patternAlert.textContent = `⚠ Tu stock limitado no alcanzó para cubrir toda la cuadrícula: faltaron ${solution.overflowCount} fichas, por lo que se repartieron piezas extra para completar el diseño.`;
+        patternAlert.textContent = `⚠ Imposible respetar los límites: tu cuadrícula necesita ${gridCols * gridRows} fichas pero tu stock total suma ${gridCols * gridRows - solution.overflowCount}. Sube el stock o baja el tamaño (ej. 30×30 o 40×40).`;
+      } else if (solution.overflowCount > 0) {
+        patternAlert.style.display = "block";
+        patternAlert.textContent = `⚠ Tu stock limitado no alcanzó para cubrir toda la cuadrícula: faltaron ${solution.overflowCount} fichas.`;
       } else if (solution.constrainedActive) {
         patternAlert.style.display = "block";
-        patternAlert.textContent = `ℹ Límite de stock aplicado: se han mezclado los colores disponibles mediante dithering 2D para respetar tus límites sin perder el tono general.`;
+        patternAlert.textContent = `ℹ Límite de stock aplicado: se han mezclado los colores disponibles mediante dithering 2D para respetar tus límites.`;
       } else {
         patternAlert.style.display = "none";
       }
