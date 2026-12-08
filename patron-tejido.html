@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor de Imagen a Patrón de Tejido</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --card: #ffffff;
+      --text: #2c2a29;
+      --muted: #6e6a66;
+      --accent: #c85a32;
+      --accent-hover: #a84623;
+      --border: #e2ddd5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto 20px auto;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      max-width: 1260px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .section {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      font-size: 0.85rem;
+      padding: 8px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #faf9f7;
+      cursor: pointer;
+    }
+
+    /* Zona de recorte interactivo */
+    .crop-wrapper {
+      margin-top: 10px;
+      display: none;
+      text-align: center;
+    }
+
+    canvas#cropCanvas {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #222;
+      touch-action: none;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .crop-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 8px;
+    }
+
+    .crop-info {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .grid-inputs {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .grid-inputs div {
+      flex: 1;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input[type="number"]:disabled {
+      background: #f3f0ea;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .btn-small {
+      background: #f0ece4;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-small:hover {
+      background: #e5dfd3;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .select-group {
+      margin-top: 12px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Paleta de hilos */
+    .palette-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .swatch-item {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .swatch-item.active-brush {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      transform: scale(1.05);
+    }
+
+    .swatch-remove {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 16px;
+      height: 16px;
+      background: #2c2a29;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 16px;
+      text-align: center;
+      cursor: pointer;
+      display: none;
+    }
+
+    .swatch-item:hover .swatch-remove {
+      display: block;
+    }
+
+    .add-color-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .saved-palettes-box {
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .saved-palette-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid #ece7df;
+      font-size: 0.84rem;
+    }
+
+    .saved-palette-item:last-child {
+      border-bottom: none;
+    }
+
+    .saved-palette-dots {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .mini-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.2);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #2c2a29;
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #44413f;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f3efe9;
+    }
+
+    .btn-outline:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Zona del patrón ajustada a la pantalla */
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-container {
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 68vh;
+      min-height: 340px;
+      overflow: hidden;
+    }
+
+    canvas#patternCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      cursor: crosshair;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      background: #fff;
+    }
+
+    .placeholder-msg {
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .info-bar {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .legend {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🧶 Conversor de Imagen a Patrón de Tejido</h1>
+    <p>Sube una imagen, recorta la zona que quieras, elige tus hilos y obtén tu patrón.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Panel de Controles -->
+    <aside class="panel">
+      <!-- 1. Imagen y Recorte -->
+      <div class="section">
+        <h2>1. Imagen y recorte</h2>
+        <input type="file" id="imageInput" accept="image/*" />
+        <div id="cropWrapper" class="crop-wrapper">
+          <canvas id="cropCanvas"></canvas>
+          <div class="crop-toolbar">
+            <span class="crop-info">Arrastra las esquinas o dibuja un recuadro.</span>
+            <button type="button" class="btn-small" id="resetCropBtn" style="white-space: nowrap;">
+              Imagen completa
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Tamaño y Acabado -->
+      <div class="section">
+        <h2>2. Tamaño y acabado</h2>
+        <div class="presets">
+          <button type="button" class="btn-small" onclick="setPreset(20)">20</button>
+          <button type="button" class="btn-small" onclick="setPreset(30)">30</button>
+          <button type="button" class="btn-small" onclick="setPreset(40)">40</button>
+          <button type="button" class="btn-small" onclick="setPreset(50)">50</button>
+          <button type="button" class="btn-small" onclick="setPreset(60)">60</button>
+        </div>
+        <div class="grid-inputs">
+          <div>
+            <label for="colsInput">Ancho (puntos)</label>
+            <input type="number" id="colsInput" value="30" min="5" max="120" />
+          </div>
+          <div>
+            <label for="rowsInput">Alto (filas)</label>
+            <input type="number" id="rowsInput" value="30" min="5" max="120" disabled />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="keepAspect" checked />
+          Mantener proporción de la imagen
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="showGrid" />
+          Mostrar líneas y números de fila
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="autoEnhance" checked />
+          Realce automático para tejido
+        </label>
+        <p class="hint" style="margin-left: 22px;">
+          Aumenta contraste, viveza y simplifica tonos antes de convertir.
+        </p>
+
+        <div class="select-group">
+          <label for="ditheringSelect">Algoritmo de Dithering (simular tonos)</label>
+          <select id="ditheringSelect">
+            <option value="none">Sin dithering (colores planos)</option>
+            <option value="floyd-steinberg">Floyd-Steinberg (suave y clásico)</option>
+            <option value="atkinson">Atkinson (alto contraste, limpio)</option>
+            <option value="bayer4">Ordenado Bayer 4×4 (tramado regular)</option>
+            <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3. Colores de hilos y Paletas guardadas -->
+      <div class="section">
+        <h2>3. Colores de tus hilos</h2>
+        <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 8px;">
+          Se recuerdan automáticamente. Haz clic en un color para usarlo como pincel.
+        </p>
+        <div id="paletteList" class="palette-list"></div>
+
+        <div class="add-color-row">
+          <input type="color" id="newColorPicker" value="#e07a5f" />
+          <button type="button" class="btn-small" id="addColorBtn" style="padding: 8px 12px;">
+            + Añadir hilo
+          </button>
+          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a los colores iniciales">
+            Restaurar
+          </button>
+        </div>
+
+        <div class="saved-palettes-box">
+          <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas guardadas</label>
+          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <input type="text" id="paletteNameInput" placeholder="Ej. Tonos pastel..." />
+            <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
+              Guardar
+            </button>
+          </div>
+          <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);">
+            No hay paletas guardadas todavía.
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="generateBtn">
+        ✨ Generar Patrón
+      </button>
+    </aside>
+
+    <!-- Panel de Resultado -->
+    <section class="panel">
+      <div class="canvas-header">
+        <div>
+          <h2 style="font-size: 1.1rem;">Resultado del Patrón</h2>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-outline" id="refreshBtn" disabled title="Volver a generar la imagen final">
+            🔄 Refrescar
+          </button>
+          <button type="button" class="btn-secondary" id="downloadBtn" disabled>
+            ⬇ Descargar PNG
+          </button>
+        </div>
+      </div>
+
+      <div class="canvas-container">
+        <p id="placeholderMsg" class="placeholder-msg">
+          Sube una imagen a la izquierda para ver tu patrón aquí.
+        </p>
+        <canvas id="patternCanvas" style="display: none;"></canvas>
+      </div>
+
+      <div id="infoBar" class="info-bar">
+        Pasa el ratón sobre la cuadrícula para ver la fila y columna, o haz clic para pintar con el hilo seleccionado.
+      </div>
+
+      <div id="legend" class="legend"></div>
+    </section>
+  </main>
+
+  <script>
+    // --- Constantes ---
+    const STORAGE_ACTIVE_PALETTE = "patronTejido_activePalette_v1";
+    const STORAGE_SAVED_PALETTES = "patronTejido_savedPalettes_v1";
+
+    const DEFAULT_PALETTE = [
+      "#ffffff", // Blanco
+      "#1f1f1f", // Negro
+      "#d62828", // Rojo
+      "#003049", // Azul marino
+      "#f77f00", // Naranja
+      "#fcbf49", // Amarillo
+      "#2a9d8f", // Verde
+      "#eae2b7"  // Crema / Beige
+    ];
+
+    const BAYER_4X4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    // --- Estado ---
+    let palette = loadActivePalette();
+    let savedPalettes = loadSavedPalettes();
+    let activeBrushIndex = 0;
+    let loadedImage = null;
+    let cropRect = { x: 0, y: 0, w: 0, h: 0 }; // En coordenadas reales de la imagen
+    let cropDragState = null;
+    let patternData = [];
+    let gridCols = 30;
+    let gridRows = 30;
+
+    // --- DOM ---
+    const imageInput = document.getElementById("imageInput");
+    const cropWrapper = document.getElementById("cropWrapper");
+    const cropCanvas = document.getElementById("cropCanvas");
+    const cropCtx = cropCanvas.getContext("2d");
+    const resetCropBtn = document.getElementById("resetCropBtn");
+    const colsInput = document.getElementById("colsInput");
+    const rowsInput = document.getElementById("rowsInput");
+    const keepAspect = document.getElementById("keepAspect");
+    const showGrid = document.getElementById("showGrid");
+    const autoEnhance = document.getElementById("autoEnhance");
+    const ditheringSelect = document.getElementById("ditheringSelect");
+    const paletteList = document.getElementById("paletteList");
+    const newColorPicker = document.getElementById("newColorPicker");
+    const addColorBtn = document.getElementById("addColorBtn");
+    const resetPaletteBtn = document.getElementById("resetPaletteBtn");
+    const paletteNameInput = document.getElementById("paletteNameInput");
+    const savePaletteBtn = document.getElementById("savePaletteBtn");
+    const savedPalettesList = document.getElementById("savedPalettesList");
+    const generateBtn = document.getElementById("generateBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const patternCanvas = document.getElementById("patternCanvas");
+    const placeholderMsg = document.getElementById("placeholderMsg");
+    const infoBar = document.getElementById("infoBar");
+    const legendDiv = document.getElementById("legend");
+    const ctx = patternCanvas.getContext("2d");
+
+    const MARGIN = 28;
+    const CELL_SIZE = 20;
+
+    // --- Persistencia (localStorage) ---
+    function loadActivePalette() {
+      try {
+        const raw = localStorage.getItem(STORAGE_ACTIVE_PALETTE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length >= 2) return parsed;
+        }
+      } catch (e) {}
+      return [...DEFAULT_PALETTE];
+    }
+
+    function saveActivePalette() {
+      try {
+        localStorage.setItem(STORAGE_ACTIVE_PALETTE, JSON.stringify(palette));
+      } catch (e) {}
+    }
+
+    function loadSavedPalettes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVED_PALETTES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function persistSavedPalettes() {
+      try {
+        localStorage.setItem(STORAGE_SAVED_PALETTES, JSON.stringify(savedPalettes));
+      } catch (e) {}
+    }
+
+    // --- Utilidades ---
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function clamp(val, min = 0, max = 255) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function colorDistance(c1, c2) {
+      const rmean = (c1.r + c2.r) / 2;
+      const dr = c1.r - c2.r;
+      const dg = c1.g - c2.g;
+      const db = c1.b - c2.b;
+      return Math.sqrt(
+        (2 + rmean / 256) * dr * dr +
+        4 * dg * dg +
+        (2 + (255 - rmean) / 256) * db * db
+      );
+    }
+
+    function findClosestPaletteColor(r, g, b) {
+      let minDist = Infinity;
+      let closestHex = palette[0];
+      const target = { r, g, b };
+
+      for (const hex of palette) {
+        const rgb = hexToRgb(hex);
+        const dist = colorDistance(target, rgb);
+        if (dist < minDist) {
+          minDist = dist;
+          closestHex = hex;
+        }
+      }
+      return closestHex;
+    }
+
+    // --- Recorte interactivo ---
+    function setupCropCanvas() {
+      if (!loadedImage) return;
+      const maxW = 320;
+      const maxH = 220;
+      const ratio = Math.min(maxW / loadedImage.width, maxH / loadedImage.height, 1);
+      cropCanvas.width = Math.max(120, Math.round(loadedImage.width * ratio));
+      cropCanvas.height = Math.max(80, Math.round(loadedImage.height * ratio));
+      drawCropCanvas();
+    }
+
+    function drawCropCanvas() {
+      if (!loadedImage) return;
+      const scale = cropCanvas.width / loadedImage.width;
+      const cx = cropRect.x * scale;
+      const cy = cropRect.y * scale;
+      const cw = cropRect.w * scale;
+      const ch = cropRect.h * scale;
+
+      cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+      // Imagen completa oscurecida
+      cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+      // Zona seleccionada iluminada
+      cropCtx.save();
+      cropCtx.beginPath();
+      cropCtx.rect(cx, cy, cw, ch);
+      cropCtx.clip();
+      cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.restore();
+
+      // Borde del recorte
+      cropCtx.strokeStyle = "#ffffff";
+      cropCtx.lineWidth = 2;
+      cropCtx.strokeRect(cx, cy, cw, ch);
+
+      // Líneas guía suaves (regla de tercios)
+      cropCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      cropCtx.lineWidth = 1;
+      for (let i = 1; i <= 2; i++) {
+        cropCtx.beginPath();
+        cropCtx.moveTo(cx + (cw * i) / 3, cy);
+        cropCtx.lineTo(cx + (cw * i) / 3, cy + ch);
+        cropCtx.stroke();
+
+        cropCtx.beginPath();
+        cropCtx.moveTo(cx, cy + (ch * i) / 3);
+        cropCtx.lineTo(cx + cw, cy + (ch * i) / 3);
+        cropCtx.stroke();
+      }
+
+      // 8 tiradores (esquinas y centros de bordes)
+      const handles = getCropHandles(cx, cy, cw, ch);
+      for (const h of handles) {
+        cropCtx.fillStyle = "#ffffff";
+        cropCtx.strokeStyle = "#2c2a29";
+        cropCtx.lineWidth = 1.5;
+        cropCtx.fillRect(h.x - 4, h.y - 4, 8, 8);
+        cropCtx.strokeRect(h.x - 4, h.y - 4, 8, 8);
+      }
+    }
+
+    function getCropHandles(cx, cy, cw, ch) {
+      return [
+        { name: "nw", x: cx, y: cy, cursor: "nwse-resize" },
+        { name: "n",  x: cx + cw / 2, y: cy, cursor: "ns-resize" },
+        { name: "ne", x: cx + cw, y: cy, cursor: "nesw-resize" },
+        { name: "e",  x: cx + cw, y: cy + ch / 2, cursor: "ew-resize" },
+        { name: "se", x: cx + cw, y: cy + ch, cursor: "nwse-resize" },
+        { name: "s",  x: cx + cw / 2, y: cy + ch, cursor: "ns-resize" },
+        { name: "sw", x: cx, y: cy + ch, cursor: "nesw-resize" },
+        { name: "w",  x: cx, y: cy + ch / 2, cursor: "ew-resize" }
+      ];
+    }
+
+    function getCropPointerPos(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const canvasX = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+      const canvasY = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+      return { canvasX, canvasY };
+    }
+
+    function hitTestCrop(canvasX, canvasY) {
+      const scale = cropCanvas.width / loadedImage.width;
+      const cx = cropRect.x * scale;
+      const cy = cropRect.y * scale;
+      const cw = cropRect.w * scale;
+      const ch = cropRect.h * scale;
+
+      const handles = getCropHandles(cx, cy, cw, ch);
+      for (const h of handles) {
+        if (Math.abs(canvasX - h.x) <= 9 && Math.abs(canvasY - h.y) <= 9) {
+          return { mode: h.name, cursor: h.cursor };
+        }
+      }
+
+      const isFullImage =
+        cropRect.w >= loadedImage.width * 0.98 &&
+        cropRect.h >= loadedImage.height * 0.98;
+
+      if (
+        !isFullImage &&
+        canvasX >= cx &&
+        canvasX <= cx + cw &&
+        canvasY >= cy &&
+        canvasY <= cy + ch
+      ) {
+        return { mode: "move", cursor: "move" };
+      }
+
+      return { mode: "new", cursor: "crosshair" };
+    }
+
+    cropCanvas.addEventListener("pointerdown", (e) => {
+      if (!loadedImage) return;
+      cropCanvas.setPointerCapture(e.pointerId);
+      const { canvasX, canvasY } = getCropPointerPos(e);
+      const scale = cropCanvas.width / loadedImage.width;
+      const imgX = clamp(canvasX / scale, 0, loadedImage.width);
+      const imgY = clamp(canvasY / scale, 0, loadedImage.height);
+      const hit = hitTestCrop(canvasX, canvasY);
+
+      cropDragState = {
+        mode: hit.mode,
+        startImgX: imgX,
+        startImgY: imgY,
+        origRect: { ...cropRect }
+      };
+    });
+
+    cropCanvas.addEventListener("pointermove", (e) => {
+      if (!loadedImage) return;
+      const { canvasX, canvasY } = getCropPointerPos(e);
+
+      if (!cropDragState) {
+        const hit = hitTestCrop(canvasX, canvasY);
+        cropCanvas.style.cursor = hit.cursor;
+        return;
+      }
+
+      const scale = cropCanvas.width / loadedImage.width;
+      const curX = clamp(canvasX / scale, 0, loadedImage.width);
+      const curY = clamp(canvasY / scale, 0, loadedImage.height);
+      const { mode, startImgX, startImgY, origRect } = cropDragState;
+      const minSize = Math.max(12, Math.min(loadedImage.width, loadedImage.height) * 0.05);
+
+      if (mode === "new") {
+        cropRect = {
+          x: Math.min(startImgX, curX),
+          y: Math.min(startImgY, curY),
+          w: Math.abs(curX - startImgX),
+          h: Math.abs(curY - startImgY)
+        };
+      } else if (mode === "move") {
+        const dx = curX - startImgX;
+        const dy = curY - startImgY;
+        cropRect = {
+          x: clamp(origRect.x + dx, 0, loadedImage.width - origRect.w),
+          y: clamp(origRect.y + dy, 0, loadedImage.height - origRect.h),
+          w: origRect.w,
+          h: origRect.h
+        };
+      } else {
+        // Redimensionar desde uno de los 8 tiradores
+        let left = origRect.x;
+        let top = origRect.y;
+        let right = origRect.x + origRect.w;
+        let bottom = origRect.y + origRect.h;
+
+        if (mode.includes("w")) left = Math.min(curX, right - minSize);
+        if (mode.includes("e")) right = Math.max(curX, left + minSize);
+        if (mode.includes("n")) top = Math.min(curY, bottom - minSize);
+        if (mode.includes("s")) bottom = Math.max(curY, top + minSize);
+
+        cropRect = {
+          x: clamp(left, 0, loadedImage.width - minSize),
+          y: clamp(top, 0, loadedImage.height - minSize),
+          w: clamp(right - left, minSize, loadedImage.width),
+          h: clamp(bottom - top, minSize, loadedImage.height)
+        };
+      }
+
+      drawCropCanvas();
+    });
+
+    function finishCropDrag() {
+      if (!cropDragState) return;
+      if (cropDragState.mode === "new" && (cropRect.w < 12 || cropRect.h < 12)) {
+        // Evitar recortes diminutos por un clic accidental
+        cropRect = { ...cropDragState.origRect };
+        drawCropCanvas();
+      } else {
+        if (keepAspect.checked) updateAspectRows();
+        generatePattern();
+      }
+      cropDragState = null;
+    }
+
+    cropCanvas.addEventListener("pointerup", finishCropDrag);
+    cropCanvas.addEventListener("pointercancel", finishCropDrag);
+
+    resetCropBtn.addEventListener("click", () => {
+      if (!loadedImage) return;
+      cropRect = { x: 0, y: 0, w: loadedImage.width, h: loadedImage.height };
+      drawCropCanvas();
+      if (keepAspect.checked) updateAspectRows();
+      generatePattern();
+    });
+
+    // --- Preprocesado transparente (Contraste + Saturación + Posterización) ---
+    function preprocessPixels(data, width, height, enhance, applyPosterize) {
+      const count = width * height;
+      const out = new Float32Array(count * 3);
+
+      if (!enhance) {
+        for (let i = 0; i < count; i++) {
+          out[i * 3] = data[i * 4];
+          out[i * 3 + 1] = data[i * 4 + 1];
+          out[i * 3 + 2] = data[i * 4 + 2];
+        }
+        return out;
+      }
+
+      let minL = 255;
+      let maxL = 0;
+      for (let i = 0; i < count; i++) {
+        const lum = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+        if (lum < minL) minL = lum;
+        if (lum > maxL) maxL = lum;
+      }
+
+      const range = Math.max(1, maxL - minL);
+      const contrast = 1.24;
+      const saturation = 1.32;
+      const posterLevels = 6;
+
+      for (let i = 0; i < count; i++) {
+        let r = data[i * 4];
+        let g = data[i * 4 + 1];
+        let b = data[i * 4 + 2];
+
+        if (range < 240 && range > 20) {
+          r = ((r - minL) / range) * 255;
+          g = ((g - minL) / range) * 255;
+          b = ((b - minL) / range) * 255;
+        }
+
+        r = (r - 128) * contrast + 128;
+        g = (g - 128) * contrast + 128;
+        b = (b - 128) * contrast + 128;
+
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gray + (r - gray) * saturation;
+        g = gray + (g - gray) * saturation;
+        b = gray + (b - gray) * saturation;
+
+        r = clamp(r);
+        g = clamp(g);
+        b = clamp(b);
+
+        if (applyPosterize) {
+          const step = 255 / (posterLevels - 1);
+          r = Math.round(r / step) * step;
+          g = Math.round(g / step) * step;
+          b = Math.round(b / step) * step;
+        }
+
+        out[i * 3] = clamp(r);
+        out[i * 3 + 1] = clamp(g);
+        out[i * 3 + 2] = clamp(b);
+      }
+
+      return out;
+    }
+
+    // --- Renderizar paleta activa ---
+    function renderPalette() {
+      paletteList.innerHTML = "";
+      palette.forEach((hex, index) => {
+        const item = document.createElement("div");
+        item.className = "swatch-item" + (index === activeBrushIndex ? " active-brush" : "");
+        item.style.backgroundColor = hex;
+        item.title = `Hilo ${hex} (clic para pintar con este color)`;
+
+        item.addEventListener("click", () => {
+          activeBrushIndex = index;
+          renderPalette();
+        });
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "swatch-remove";
+        removeBtn.textContent = "×";
+        removeBtn.title = "Eliminar color";
+        removeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (palette.length <= 2) {
+            alert("Necesitas al menos 2 colores de hilo para generar un patrón.");
+            return;
+          }
+          palette.splice(index, 1);
+          if (activeBrushIndex >= palette.length) {
+            activeBrushIndex = palette.length - 1;
+          }
+          saveActivePalette();
+          renderPalette();
+          if (loadedImage) generatePattern();
+        });
+
+        item.appendChild(removeBtn);
+        paletteList.appendChild(item);
+      });
+    }
+
+    // --- Renderizar paletas guardadas ---
+    function renderSavedPalettes() {
+      if (savedPalettes.length === 0) {
+        savedPalettesList.innerHTML = "No hay paletas guardadas todavía.";
+        return;
+      }
+
+      savedPalettesList.innerHTML = "";
+      savedPalettes.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "saved-palette-item";
+
+        const left = document.createElement("div");
+        left.style.overflow = "hidden";
+
+        const nameEl = document.createElement("div");
+        nameEl.style.fontWeight = "600";
+        nameEl.style.color = "var(--text)";
+        nameEl.textContent = item.name;
+
+        const dots = document.createElement("div");
+        dots.className = "saved-palette-dots";
+        item.colors.slice(0, 8).forEach((c) => {
+          const d = document.createElement("span");
+          d.className = "mini-dot";
+          d.style.backgroundColor = c;
+          dots.appendChild(d);
+        });
+        if (item.colors.length > 8) {
+          const extra = document.createElement("span");
+          extra.textContent = `+${item.colors.length - 8}`;
+          extra.style.fontSize = "0.75rem";
+          dots.appendChild(extra);
+        }
+
+        left.appendChild(nameEl);
+        left.appendChild(dots);
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "4px";
+
+        const loadBtn = document.createElement("button");
+        loadBtn.className = "btn-small";
+        loadBtn.textContent = "Usar";
+        loadBtn.addEventListener("click", () => {
+          palette = [...item.colors];
+          activeBrushIndex = 0;
+          saveActivePalette();
+          renderPalette();
+          if (loadedImage) generatePattern();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-small";
+        delBtn.textContent = "🗑";
+        delBtn.title = "Borrar esta paleta";
+        delBtn.addEventListener("click", () => {
+          savedPalettes.splice(idx, 1);
+          persistSavedPalettes();
+          renderSavedPalettes();
+        });
+
+        actions.appendChild(loadBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(actions);
+        savedPalettesList.appendChild(row);
+      });
+    }
+
+    addColorBtn.addEventListener("click", () => {
+      const newHex = newColorPicker.value.toLowerCase();
+      if (!palette.includes(newHex)) {
+        palette.push(newHex);
+        activeBrushIndex = palette.length - 1;
+        saveActivePalette();
+        renderPalette();
+        if (loadedImage) generatePattern();
+      }
+    });
+
+    resetPaletteBtn.addEventListener("click", () => {
+      palette = [...DEFAULT_PALETTE];
+      activeBrushIndex = 0;
+      saveActivePalette();
+      renderPalette();
+      if (loadedImage) generatePattern();
+    });
+
+    savePaletteBtn.addEventListener("click", () => {
+      const name = paletteNameInput.value.trim();
+      if (!name) {
+        alert("Escribe un nombre para guardar esta paleta.");
+        return;
+      }
+      const existing = savedPalettes.findIndex(
+        (p) => p.name.toLowerCase() === name.toLowerCase()
+      );
+      if (existing >= 0) {
+        savedPalettes[existing].colors = [...palette];
+      } else {
+        savedPalettes.push({ name, colors: [...palette] });
+      }
+      paletteNameInput.value = "";
+      persistSavedPalettes();
+      renderSavedPalettes();
+    });
+
+    // --- Manejo de dimensiones ---
+    function setPreset(size) {
+      colsInput.value = size;
+      if (keepAspect.checked && loadedImage) {
+        updateAspectRows();
+      } else {
+        rowsInput.value = size;
+      }
+      if (loadedImage) generatePattern();
+    }
+
+    function updateAspectRows() {
+      if (!loadedImage || cropRect.w <= 0) return;
+      const cols = Math.max(5, Math.min(120, parseInt(colsInput.value) || 30));
+      const ratio = cropRect.h / cropRect.w;
+      rowsInput.value = Math.max(5, Math.min(120, Math.round(cols * ratio)));
+    }
+
+    colsInput.addEventListener("input", () => {
+      if (keepAspect.checked) updateAspectRows();
+    });
+
+    keepAspect.addEventListener("change", () => {
+      rowsInput.disabled = keepAspect.checked;
+      if (keepAspect.checked && loadedImage) {
+        updateAspectRows();
+        generatePattern();
+      }
+    });
+
+    showGrid.addEventListener("change", () => {
+      if (patternData.length > 0) drawPatternCanvas();
+    });
+
+    autoEnhance.addEventListener("change", () => {
+      if (loadedImage) generatePattern();
+    });
+
+    ditheringSelect.addEventListener("change", () => {
+      if (loadedImage) generatePattern();
+    });
+
+    // --- Cargar imagen ---
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          cropRect = { x: 0, y: 0, w: img.width, h: img.height };
+          cropWrapper.style.display = "block";
+          setupCropCanvas();
+          if (keepAspect.checked) updateAspectRows();
+          generatePattern();
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // --- Generar y refrescar patrón ---
+    generateBtn.addEventListener("click", () => {
+      if (!loadedImage) {
+        alert("Primero sube una imagen en el paso 1.");
+        return;
+      }
+      generatePattern();
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      if (loadedImage) generatePattern();
+    });
+
+    function generatePattern() {
+      if (!loadedImage) return;
+
+      gridCols = Math.max(5, Math.min(120, parseInt(colsInput.value) || 30));
+      gridRows = Math.max(5, Math.min(120, parseInt(rowsInput.value) || 30));
+
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = gridCols;
+      tempCanvas.height = gridRows;
+      const tempCtx = tempCanvas.getContext("2d");
+
+      tempCtx.fillStyle = "#ffffff";
+      tempCtx.fillRect(0, 0, gridCols, gridRows);
+      // Dibujar únicamente la zona recortada
+      tempCtx.drawImage(
+        loadedImage,
+        cropRect.x,
+        cropRect.y,
+        cropRect.w,
+        cropRect.h,
+        0,
+        0,
+        gridCols,
+        gridRows
+      );
+
+      const rawData = tempCtx.getImageData(0, 0, gridCols, gridRows).data;
+      const ditherMode = ditheringSelect.value;
+
+      const buffer = preprocessPixels(
+        rawData,
+        gridCols,
+        gridRows,
+        autoEnhance.checked,
+        ditherMode === "none"
+      );
+
+      patternData = Array.from({ length: gridRows }, () => Array(gridCols));
+
+      const addError = (r, c, errR, errG, errB, weight) => {
+        if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+        const idx = (r * gridCols + c) * 3;
+        buffer[idx] += errR * weight;
+        buffer[idx + 1] += errG * weight;
+        buffer[idx + 2] += errB * weight;
+      };
+
+      if (ditherMode === "none") {
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const idx = (r * gridCols + c) * 3;
+            patternData[r][c] = findClosestPaletteColor(
+              buffer[idx],
+              buffer[idx + 1],
+              buffer[idx + 2]
+            );
+          }
+        }
+      } else if (ditherMode === "bayer4") {
+        const spread = 64;
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const idx = (r * gridCols + c) * 3;
+            const threshold = (BAYER_4X4[r % 4][c % 4] / 16 - 0.5) * spread;
+            const cr = clamp(buffer[idx] + threshold);
+            const cg = clamp(buffer[idx + 1] + threshold);
+            const cb = clamp(buffer[idx + 2] + threshold);
+            patternData[r][c] = findClosestPaletteColor(cr, cg, cb);
+          }
+        }
+      } else {
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const idx = (r * gridCols + c) * 3;
+            const oldR = clamp(buffer[idx]);
+            const oldG = clamp(buffer[idx + 1]);
+            const oldB = clamp(buffer[idx + 2]);
+
+            const closestHex = findClosestPaletteColor(oldR, oldG, oldB);
+            const newRgb = hexToRgb(closestHex);
+            patternData[r][c] = closestHex;
+
+            const errR = oldR - newRgb.r;
+            const errG = oldG - newRgb.g;
+            const errB = oldB - newRgb.b;
+
+            if (ditherMode === "floyd-steinberg") {
+              addError(r, c + 1, errR, errG, errB, 7 / 16);
+              addError(r + 1, c - 1, errR, errG, errB, 3 / 16);
+              addError(r + 1, c, errR, errG, errB, 5 / 16);
+              addError(r + 1, c + 1, errR, errG, errB, 1 / 16);
+            } else if (ditherMode === "atkinson") {
+              const w = 1 / 8;
+              addError(r, c + 1, errR, errG, errB, w);
+              addError(r, c + 2, errR, errG, errB, w);
+              addError(r + 1, c - 1, errR, errG, errB, w);
+              addError(r + 1, c, errR, errG, errB, w);
+              addError(r + 1, c + 1, errR, errG, errB, w);
+              addError(r + 2, c, errR, errG, errB, w);
+            } else if (ditherMode === "sierra-lite") {
+              addError(r, c + 1, errR, errG, errB, 2 / 4);
+              addError(r + 1, c - 1, errR, errG, errB, 1 / 4);
+              addError(r + 1, c, errR, errG, errB, 1 / 4);
+            }
+          }
+        }
+      }
+
+      placeholderMsg.style.display = "none";
+      patternCanvas.style.display = "block";
+      downloadBtn.disabled = false;
+      refreshBtn.disabled = false;
+
+      drawPatternCanvas();
+      updateLegend();
+    }
+
+    // --- Dibujar cuadrícula final ---
+    function drawPatternCanvas() {
+      const withGrid = showGrid.checked;
+      const offset = withGrid ? MARGIN : 0;
+
+      patternCanvas.width = gridCols * CELL_SIZE + offset;
+      patternCanvas.height = gridRows * CELL_SIZE + offset;
+      patternCanvas.style.aspectRatio = `${patternCanvas.width} / ${patternCanvas.height}`;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, patternCanvas.width, patternCanvas.height);
+
+      for (let r = 0; r < gridRows; r++) {
+        for (let c = 0; c < gridCols; c++) {
+          ctx.fillStyle = patternData[r][c];
+          ctx.fillRect(
+            offset + c * CELL_SIZE,
+            offset + r * CELL_SIZE,
+            CELL_SIZE,
+            CELL_SIZE
+          );
+        }
+      }
+
+      if (withGrid) {
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.22)";
+        ctx.lineWidth = 1;
+
+        for (let c = 0; c <= gridCols; c++) {
+          const x = offset + c * CELL_SIZE + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, offset);
+          ctx.lineTo(x, patternCanvas.height);
+          ctx.stroke();
+        }
+
+        for (let r = 0; r <= gridRows; r++) {
+          const y = offset + r * CELL_SIZE + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(offset, y);
+          ctx.lineTo(patternCanvas.width, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#555";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let c = 0; c < gridCols; c++) {
+          if (gridCols <= 40 || (c + 1) % 5 === 0 || c === 0) {
+            ctx.fillText(
+              c + 1,
+              offset + c * CELL_SIZE + CELL_SIZE / 2,
+              offset / 2
+            );
+          }
+        }
+
+        for (let r = 0; r < gridRows; r++) {
+          if (gridRows <= 40 || (r + 1) % 5 === 0 || r === 0) {
+            ctx.fillText(
+              r + 1,
+              offset / 2,
+              offset + r * CELL_SIZE + CELL_SIZE / 2
+            );
+          }
+        }
+      }
+    }
+
+    // --- Conteo de puntos por color ---
+    function updateLegend() {
+      const counts = {};
+      for (let r = 0; r < gridRows; r++) {
+        for (let c = 0; c < gridCols; c++) {
+          const hex = patternData[r][c];
+          counts[hex] = (counts[hex] || 0) + 1;
+        }
+      }
+
+      legendDiv.innerHTML = "";
+      Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([hex, count]) => {
+          const item = document.createElement("div");
+          item.className = "legend-item";
+          item.innerHTML = `
+            <span class="legend-dot" style="background:${hex}"></span>
+            <span>${hex}: <strong>${count}</strong> puntos</span>
+          `;
+          legendDiv.appendChild(item);
+        });
+    }
+
+    // --- Edición manual haciendo clic en el patrón ---
+    function getCellFromMouse(e) {
+      const rect = patternCanvas.getBoundingClientRect();
+      const scaleX = patternCanvas.width / rect.width;
+      const scaleY = patternCanvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+
+      const offset = showGrid.checked ? MARGIN : 0;
+      const col = Math.floor((x - offset) / CELL_SIZE);
+      const row = Math.floor((y - offset) / CELL_SIZE);
+
+      if (col >= 0 && col < gridCols && row >= 0 && row < gridRows) {
+        return { row, col };
+      }
+      return null;
+    }
+
+    patternCanvas.addEventListener("mousemove", (e) => {
+      if (patternData.length === 0) return;
+      const cell = getCellFromMouse(e);
+      if (cell) {
+        const color = patternData[cell.row][cell.col];
+        infoBar.textContent = `Fila ${cell.row + 1}, Columna ${cell.col + 1} — Color: ${color}`;
+      } else {
+        infoBar.textContent = "Haz clic en un cuadro para pintarlo con el hilo seleccionado.";
+      }
+    });
+
+    patternCanvas.addEventListener("click", (e) => {
+      if (patternData.length === 0) return;
+      const cell = getCellFromMouse(e);
+      if (cell) {
+        patternData[cell.row][cell.col] = palette[activeBrushIndex];
+        drawPatternCanvas();
+        updateLegend();
+      }
+    });
+
+    // --- Descargar imagen PNG ---
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = `patron-tejido-${gridCols}x${gridRows}.png`;
+      link.href = patternCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // Inicializar al arrancar
+    renderPalette();
+    renderSavedPalettes();
+  </script>
+</body>
+</html>
