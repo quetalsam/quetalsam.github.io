@@ -919,6 +919,22 @@
       );
     }
 
+    function getChroma(c) {
+      return (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)) / 255;
+    }
+
+    function colorDistanceFlat(c1, c2) {
+      const base = colorDistance(c1, c2);
+      const chroma1 = getChroma(c1);
+      const chroma2 = getChroma(c2);
+      // En modo plano ("Sin dithering"), evita que colores saturados (como azul cian)
+      // se conviertan en gris neutro solo por proximidad geométrica en RGB.
+      if (chroma1 > 0.22 && chroma2 < 0.08) {
+        return base + (chroma1 - 0.15) * 320;
+      }
+      return base;
+    }
+
     function mulberry32(seed) {
       let a = seed >>> 0;
       return function () {
@@ -1558,6 +1574,7 @@
       const P = palette.length;
       const counts = new Array(P).fill(0);
       const grid = Array.from({ length: rows }, () => Array(cols));
+      const distFn = (ditherMode === "none") ? colorDistanceFlat : colorDistance;
 
       const addError = (r, c, errR, errG, errB, weight) => {
         if (r < 0 || r >= rows || c < 0 || c >= cols) return;
@@ -1583,7 +1600,7 @@
           let bestDist = Infinity;
           for (let k = 0; k < P; k++) {
             if (limits[k] === 0) continue;
-            const d = colorDistance(target, palRgbs[k]);
+            const d = distFn(target, palRgbs[k]);
             if (d < bestDist) {
               bestDist = d;
               bestK = k;
@@ -1649,7 +1666,6 @@
         origB[i] = rawBuffer[i * 3 + 2];
       }
 
-      // Precomputar suma de pesos gaussianos 3x3 ([1,2,1; 2,4,2; 1,2,1]) y objetivo suavizado
       const wSum = new Float32Array(N);
       const blurOrigR = new Float32Array(N);
       const blurOrigG = new Float32Array(N);
@@ -1682,7 +1698,6 @@
         }
       }
 
-      // Orden aleatorio uniforme de píxeles para inicialización sin sesgo vertical
       const order = new Int32Array(N);
       for (let i = 0; i < N; i++) order[i] = i;
       for (let i = N - 1; i > 0; i--) {
@@ -1735,7 +1750,6 @@
         gridIdx[p] = bestK;
       }
 
-      // Calcular blur inicial de la cuadrícula asignada
       const blurGridR = new Float32Array(N);
       const blurGridG = new Float32Array(N);
       const blurGridB = new Float32Array(N);
@@ -1852,7 +1866,6 @@
       const swapsPerRound = Math.min(24000, N * 6);
 
       for (let round = 0; round < rounds; round++) {
-        // 1. Recoloreado puntual con colores que aún tengan stock disponible
         if (canRecolor) {
           for (let i = 0; i < N; i++) {
             const p = order[i];
@@ -1884,19 +1897,16 @@
           }
         }
 
-        // 2. Intercambios globales (ubican cada color en su zona cromática) y locales (crean el tramado fino)
         for (let s = 0; s < swapsPerRound; s++) {
           const p1 = Math.floor(rng() * N);
           let p2;
           if ((s & 1) === 0) {
-            // Intercambio local en ventana 7x7 para afinar el dithering
             const r1 = (p1 / cols) | 0;
             const c1 = p1 % cols;
             const nr = clamp(r1 + Math.floor(rng() * 7) - 3, 0, rows - 1);
             const nc = clamp(c1 + Math.floor(rng() * 7) - 3, 0, cols - 1);
             p2 = nr * cols + nc;
           } else {
-            // Intercambio global
             p2 = Math.floor(rng() * N);
           }
           if (p1 !== p2) trySwap(p1, p2);
@@ -1924,7 +1934,6 @@
         return { grid: initial.grid, overflowCount: 0, constrainedActive: false };
       }
 
-      // Cuando el stock se queda corto en algún color, activamos el optimizador 2D
       const opt = solveConstrainedDither2D(rawBuffer, cols, rows, palRgbs, limits);
       return {
         grid: opt.grid,
