@@ -300,6 +300,25 @@
       display: block;
     }
 
+    .bulk-limit-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 7px 9px;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bulk-limit-row input[type="number"] {
+      width: 68px;
+      padding: 5px 7px;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
     .stock-summary {
       font-size: 0.78rem;
       padding: 6px 9px;
@@ -593,16 +612,16 @@
           Realce automático para patrón
         </label>
         <p class="hint" style="margin-left: 22px;">
-          Aumenta contraste, viveza y simplifica tonos antes de convertir.
+          Aumenta contraste y viveza antes de convertir.
         </p>
 
         <div class="select-group">
           <label for="ditheringSelect">Algoritmo de Dithering (simular tonos)</label>
           <select id="ditheringSelect">
-            <option value="none">Sin dithering (colores planos)</option>
-            <option value="floyd-steinberg">Floyd-Steinberg (suave y clásico)</option>
+            <option value="floyd-steinberg" selected>Floyd-Steinberg (suave y clásico)</option>
             <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
             <option value="burkes">Burkes (difuminado equilibrado)</option>
+            <option value="none">Sin dithering (colores planos)</option>
           </select>
         </div>
       </div>
@@ -611,25 +630,27 @@
       <div class="section">
         <h2>3. Colores y stock de fichas</h2>
         <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 8px;">
-          Haz clic en un color para usarlo como pincel. Escribe un máximo de piezas si tienes stock limitado (vacío = ∞).
+          Haz clic en un color para usarlo como pincel. Indica cuántas piezas tienes de cada uno (vacío = ∞).
         </p>
 
         <div id="paletteList" class="palette-grid"></div>
 
-        <div id="stockSummary" class="stock-summary">
-          Todos los colores sin límite de piezas.
+        <div class="bulk-limit-row">
+          <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Cambiar todos:</span>
+          <input type="number" id="bulkLimitInput" value="170" min="0" />
+          <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
+          <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin límite (∞)">∞ Todos</button>
         </div>
+
+        <div id="stockSummary" class="stock-summary"></div>
 
         <div class="add-color-row">
           <input type="color" id="newColorPicker" value="#e07a5f" />
           <button type="button" class="btn-small" id="addColorBtn" style="padding: 8px 10px;">
             + Añadir color
           </button>
-          <button type="button" class="btn-small" id="clearLimitsBtn" style="padding: 8px 10px;" title="Quitar todos los límites de piezas">
-            Quitar límites
-          </button>
-          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a Plus-Plus Basic">
-            Restaurar
+          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a Plus-Plus Basic (170 por color)">
+            Restaurar Basic
           </button>
         </div>
 
@@ -693,16 +714,16 @@
         id: "plusplus-basic",
         name: "Plus-Plus Basic",
         colors: [
-          { name: "Rojo",     hex: "#E52521" },
-          { name: "Naranja",  hex: "#F77F00" },
-          { name: "Amarillo", hex: "#FFD60A" },
-          { name: "Verde",    hex: "#2A9D8F" },
-          { name: "Azul",     hex: "#1D6FD6" },
-          { name: "Morado",   hex: "#7B2CBF" },
-          { name: "Marrón",   hex: "#7F4F24" },
-          { name: "Gris",     hex: "#8D99AE" },
-          { name: "Blanco",   hex: "#F8F9FA" },
-          { name: "Negro",    hex: "#1B1B1E" }
+          { name: "Negro",    hex: "#000000" },
+          { name: "Blanco",   hex: "#FFFFFF" },
+          { name: "Rojo",     hex: "#FF0000" },
+          { name: "Amarillo", hex: "#FFFF00" },
+          { name: "Verde",    hex: "#008000" },
+          { name: "Azul",     hex: "#0000FF" },
+          { name: "Morado",   hex: "#800080" },
+          { name: "Gris",     hex: "#808080" },
+          { name: "Marrón",   hex: "#A52A2A" },
+          { name: "Naranja",  hex: "#FF8C00" }
         ]
       }
       /* Ejemplo para añadir otra paleta en el futuro:
@@ -710,22 +731,24 @@
         id: "plusplus-pastel",
         name: "Plus-Plus Pastel",
         colors: [
-          { name: "Rosa",   hex: "#F4ACB7" },
-          { name: "Menta",  hex: "#9BF6FF" }
+          { name: "Rosa",  hex: "#F4ACB7" },
+          { name: "Menta", hex: "#9BF6FF" }
         ]
       }
       */
     ];
 
-    // --- Claves de almacenamiento local (solo para personalizaciones rápidas en el navegador) ---
-    const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v1";
-    const STORAGE_SAVED_PALETTES = "patronPlusPlus_savedPalettes_v1";
-    const STORAGE_COLOR_LIMITS   = "patronPlusPlus_colorLimits_v1";
+    const DEFAULT_PIECES_PER_COLOR = 170;
+
+    // --- Claves de almacenamiento local ---
+    const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v2";
+    const STORAGE_SAVED_PALETTES = "patronPlusPlus_savedPalettes_v2";
+    const STORAGE_COLOR_LIMITS   = "patronPlusPlus_colorLimits_v2";
 
     // --- Estado ---
     let palette = loadActivePalette();
     let savedPalettes = loadSavedPalettes();
-    let colorLimits = loadColorLimits(); // Mapa { "#HEX": number }
+    let colorLimits = loadColorLimits(palette);
     let activeBrushIndex = 0;
     let loadedImage = null;
     let cropRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -747,10 +770,12 @@
     const autoEnhance = document.getElementById("autoEnhance");
     const ditheringSelect = document.getElementById("ditheringSelect");
     const paletteList = document.getElementById("paletteList");
+    const bulkLimitInput = document.getElementById("bulkLimitInput");
+    const applyBulkLimitBtn = document.getElementById("applyBulkLimitBtn");
+    const clearLimitsBtn = document.getElementById("clearLimitsBtn");
     const stockSummary = document.getElementById("stockSummary");
     const newColorPicker = document.getElementById("newColorPicker");
     const addColorBtn = document.getElementById("addColorBtn");
-    const clearLimitsBtn = document.getElementById("clearLimitsBtn");
     const resetPaletteBtn = document.getElementById("resetPaletteBtn");
     const paletteNameInput = document.getElementById("paletteNameInput");
     const savePaletteBtn = document.getElementById("savePaletteBtn");
@@ -842,7 +867,15 @@
       } catch (e) {}
     }
 
-    function loadColorLimits() {
+    function buildDefaultLimits(colorList, qty = DEFAULT_PIECES_PER_COLOR) {
+      const map = {};
+      colorList.forEach((c) => {
+        map[c.hex] = qty;
+      });
+      return map;
+    }
+
+    function loadColorLimits(initialPalette) {
       try {
         const raw = localStorage.getItem(STORAGE_COLOR_LIMITS);
         if (raw) {
@@ -850,7 +883,7 @@
           if (parsed && typeof parsed === "object") return parsed;
         }
       } catch (e) {}
-      return {};
+      return buildDefaultLimits(initialPalette, DEFAULT_PIECES_PER_COLOR);
     }
 
     function persistColorLimits() {
@@ -875,7 +908,9 @@
     }
 
     function colorDistance(c1, c2) {
-      const rmean = (c1.r + c2.r) / 2;
+      // Mantiene rmean acotado a [0, 255] incluso cuando la difusión de error
+      // acumula valores fuera de rango temporalmente.
+      const rmean = clamp((c1.r + c2.r) / 2, 0, 255);
       const dr = c1.r - c2.r;
       const dg = c1.g - c2.g;
       const db = c1.b - c2.b;
@@ -1113,8 +1148,8 @@
       }
 
       const range = Math.max(1, maxL - minL);
-      const contrast = 1.24;
-      const saturation = 1.32;
+      const contrast = 1.15;
+      const saturation = 1.20;
       const posterLevels = 6;
 
       for (let i = 0; i < count; i++) {
@@ -1192,7 +1227,7 @@
         stockSummary.className = "stock-summary";
         stockSummary.textContent = hasUnlimited
           ? `${limitedColorsCount} color(es) limitados · Resto ilimitado (patrón: ${totalCells} fichas).`
-          : `Stock total disponible: ${finiteSum} fichas (patrón: ${totalCells} fichas).`;
+          : `Stock total disponible: ${finiteSum} fichas (patrón actual: ${totalCells} fichas).`;
       }
     }
 
@@ -1374,11 +1409,30 @@
           name: findKnownColorName(newHex) || newHex,
           hex: newHex
         });
+        if (colorLimits[newHex] === undefined) {
+          colorLimits[newHex] = DEFAULT_PIECES_PER_COLOR;
+          persistColorLimits();
+        }
         activeBrushIndex = palette.length - 1;
         saveActivePalette();
         renderPalette();
         if (loadedImage) generatePattern();
       }
+    });
+
+    applyBulkLimitBtn.addEventListener("click", () => {
+      const raw = bulkLimitInput.value.trim();
+      if (raw === "") {
+        colorLimits = {};
+      } else {
+        const qty = Math.max(0, parseInt(raw, 10) || 0);
+        palette.forEach((c) => {
+          colorLimits[c.hex] = qty;
+        });
+      }
+      persistColorLimits();
+      renderPalette();
+      if (loadedImage) generatePattern();
     });
 
     clearLimitsBtn.addEventListener("click", () => {
@@ -1390,8 +1444,11 @@
 
     resetPaletteBtn.addEventListener("click", () => {
       palette = normalizeColorList(BUILTIN_PALETTES[0].colors);
+      colorLimits = buildDefaultLimits(palette, DEFAULT_PIECES_PER_COLOR);
+      bulkLimitInput.value = DEFAULT_PIECES_PER_COLOR;
       activeBrushIndex = 0;
       saveActivePalette();
+      persistColorLimits();
       renderPalette();
       if (loadedImage) generatePattern();
     });
@@ -1486,7 +1543,7 @@
       reader.readAsDataURL(file);
     });
 
-    // --- Algoritmo de cuantización con difusión serpentina y límites de stock ---
+    // --- Algoritmo de cuantización con difusión serpentina y mezcla cromática por stock ---
     function runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, ditherMode, enforceCap) {
       const buf = new Float32Array(srcBuffer);
       const P = palette.length;
@@ -1498,22 +1555,24 @@
       const addError = (r, c, errR, errG, errB, weight) => {
         if (r < 0 || r >= rows || c < 0 || c >= cols) return;
         const idx = (r * cols + c) * 3;
-        buf[idx]     = clamp(buf[idx]     + errR * weight, -80, 335);
-        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -80, 335);
-        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -80, 335);
+        // Rango amplio para NO perder el error acumulado en blancos/negros ni al penalizar colores
+        buf[idx]     = clamp(buf[idx]     + errR * weight, -350, 605);
+        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -350, 605);
+        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -350, 605);
       };
 
       for (let r = 0; r < rows; r++) {
-        // Escaneo serpentina para evitar artefactos direccionales
         const dir = (r % 2 === 0) ? 1 : -1;
         const cStart = (dir === 1) ? 0 : cols - 1;
         const cEnd = (dir === 1) ? cols : -1;
 
         for (let c = cStart; c !== cEnd; c += dir) {
           const idx = (r * cols + c) * 3;
-          const oldR = clamp(buf[idx]);
-          const oldG = clamp(buf[idx + 1]);
-          const oldB = clamp(buf[idx + 2]);
+          // Importante: NO recortar buf[idx] a [0, 255] para que el error acumulado
+          // de píxeles vecinos pueda compensar las penalizaciones cromáticas.
+          const oldR = buf[idx];
+          const oldG = buf[idx + 1];
+          const oldB = buf[idx + 2];
           const target = { r: oldR, g: oldG, b: oldB };
 
           let bestK = -1;
@@ -1529,7 +1588,6 @@
             }
           }
 
-          // Si el usuario agotó TODO su stock total, completar sin límite para no dejar huecos
           if (bestK === -1) {
             overflowCount++;
             for (let k = 0; k < P; k++) {
@@ -1588,7 +1646,7 @@
       return { grid, counts, overflowCount };
     }
 
-    function solvePattern(srcBuffer, cols, rows, requestedDither) {
+    function solvePattern(flatBuffer, rawBuffer, cols, rows, requestedDither) {
       const P = palette.length;
       const palRgbs = palette.map((c) => hexToRgb(c.hex));
       const limits = palette.map((c) => {
@@ -1600,72 +1658,103 @@
       const penalties = new Array(P).fill(0);
 
       if (!hasLimits) {
-        const res = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, requestedDither, false);
+        const res = runQuantizationPass(flatBuffer, cols, rows, palRgbs, limits, penalties, requestedDither, false);
         return { grid: res.grid, overflowCount: 0, autoMixed: false };
       }
 
-      // Comprobar si con la configuración actual ya hay exceso respecto a los límites
       let effectiveDither = requestedDither;
-      let initial = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
+      let initial = runQuantizationPass(flatBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
       let anyExceeded = initial.counts.some((cnt, k) => cnt > limits[k]);
 
       if (!anyExceeded) {
         return { grid: initial.grid, overflowCount: 0, autoMixed: false };
       }
 
-      // Si estaba en "Sin dithering" pero hace falta mezclar tonos por falta de stock,
-      // activamos dithering suave automáticamente para lograr la transición cromática.
       let autoMixed = false;
+      let workingBuffer = rawBuffer;
       if (effectiveDither === "none") {
         effectiveDither = "floyd-steinberg";
         autoMixed = true;
       }
 
-      // Ajuste iterativo de penalización por escasez para repartir las fichas limitadas
-      // por toda la imagen y sustituir el resto con los colores vecinos mediante dithering.
-      const steps = new Array(P).fill(90);
+      const steps = new Array(P).fill(140);
       const prevSign = new Array(P).fill(0);
-      let bestPenalties = penalties.slice();
-      let bestScore = Infinity;
 
-      const MAX_ITERS = 28;
+      let bestFeasiblePenalties = null;
+      let bestFeasibleUnderuse = Infinity;
+      let bestApproxPenalties = penalties.slice();
+      let bestApproxScore = Infinity;
+
+      const MAX_ITERS = 50;
       for (let iter = 0; iter < MAX_ITERS; iter++) {
-        const pass = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
+        const pass = runQuantizationPass(workingBuffer, cols, rows, palRgbs, limits, penalties, effectiveDither, false);
 
-        let score = 0;
+        let allFeasible = true;
+        let underuse = 0;
+        let approxScore = 0;
+
         for (let k = 0; k < P; k++) {
           if (limits[k] === Infinity || limits[k] === 0) continue;
           if (pass.counts[k] > limits[k]) {
-            score += (pass.counts[k] - limits[k]) * 1.2;
+            allFeasible = false;
+            approxScore += (pass.counts[k] - limits[k]) * 4.0;
           } else if (penalties[k] > 0) {
-            score += (limits[k] - pass.counts[k]) * 1.5;
+            const gap = limits[k] - pass.counts[k];
+            underuse += gap;
+            approxScore += gap;
           }
         }
 
-        if (score < bestScore) {
-          bestScore = score;
-          bestPenalties = penalties.slice();
-          if (score === 0) break;
+        if (allFeasible) {
+          if (underuse < bestFeasibleUnderuse) {
+            bestFeasibleUnderuse = underuse;
+            bestFeasiblePenalties = penalties.slice();
+            if (underuse === 0) break;
+          }
+        } else if (approxScore < bestApproxScore) {
+          bestApproxScore = approxScore;
+          bestApproxPenalties = penalties.slice();
         }
 
         for (let k = 0; k < P; k++) {
           if (limits[k] === Infinity || limits[k] === 0) continue;
           const diff = pass.counts[k] - limits[k];
           if (diff > 0) {
-            if (prevSign[k] < 0) steps[k] *= 0.6;
-            const ratio = Math.min(2, Math.max(0.2, diff / Math.max(1, limits[k])));
+            if (prevSign[k] < 0) steps[k] *= 0.65;
+            const ratio = Math.min(2.2, Math.max(0.15, diff / Math.max(1, limits[k])));
             penalties[k] += steps[k] * ratio;
             prevSign[k] = 1;
           } else if (diff < 0 && penalties[k] > 0) {
-            if (prevSign[k] > 0) steps[k] *= 0.6;
-            const ratio = Math.min(1.5, Math.max(0.2, -diff / Math.max(1, limits[k])));
+            if (prevSign[k] > 0) steps[k] *= 0.65;
+            const ratio = Math.min(1.5, Math.max(0.15, -diff / Math.max(1, limits[k])));
             penalties[k] = Math.max(0, penalties[k] - steps[k] * ratio);
             prevSign[k] = -1;
           }
         }
       }
 
-      const finalPass = runQuantizationPass(srcBuffer, cols, rows, palRgbs, limits, bestPenalties, effectiveDither, true);
+      // Si hay capacidad total suficiente pero faltó un empujón para encontrar solución sin cortes:
+      const totalCapacity = limits.reduce((acc, l) => acc + l, 0);
+      if (!bestFeasiblePenalties && totalCapacity >= cols * rows) {
+        const pushPenalties = bestApproxPenalties.slice();
+        for (let t = 0; t < 20; t++) {
+          const pass = runQuantizationPass(workingBuffer, cols, rows, palRgbs, limits, pushPenalties, effectiveDither, false);
+          let ok = true;
+          for (let k = 0; k < P; k++) {
+            if (limits[k] < Infinity && pass.counts[k] > limits[k]) {
+              ok = false;
+              pushPenalties[k] += 45;
+            }
+          }
+          if (ok) {
+            bestFeasiblePenalties = pushPenalties;
+            break;
+          }
+        }
+      }
+
+      const chosenPenalties = bestFeasiblePenalties || bestApproxPenalties;
+      const finalPass = runQuantizationPass(workingBuffer, cols, rows, palRgbs, limits, chosenPenalties, effectiveDither, true);
       return {
         grid: finalPass.grid,
         overflowCount: finalPass.overflowCount,
@@ -1714,15 +1803,12 @@
       const rawData = tempCtx.getImageData(0, 0, gridCols, gridRows).data;
       const ditherMode = ditheringSelect.value;
 
-      const buffer = preprocessPixels(
-        rawData,
-        gridCols,
-        gridRows,
-        autoEnhance.checked,
-        ditherMode === "none"
-      );
+      const rawBuffer = preprocessPixels(rawData, gridCols, gridRows, autoEnhance.checked, false);
+      const flatBuffer = (ditherMode === "none")
+        ? preprocessPixels(rawData, gridCols, gridRows, autoEnhance.checked, true)
+        : rawBuffer;
 
-      const solution = solvePattern(buffer, gridCols, gridRows, ditherMode);
+      const solution = solvePattern(flatBuffer, rawBuffer, gridCols, gridRows, ditherMode);
       patternData = solution.grid;
 
       if (solution.overflowCount > 0) {
