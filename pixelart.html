@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Conversor de Imagen a Patrón Plus-Plus</title>
+  <title>Conversor de Imagen a Patr&oacute;n Plus-Plus</title>
   <style>
     :root {
       --bg: #f6f4f0;
@@ -57,6 +57,13 @@
       align-items: start;
     }
 
+    @media (min-width: 881px) {
+      .result-panel {
+        position: sticky;
+        top: 20px;
+      }
+    }
+
     @media (max-width: 880px) {
       .layout {
         grid-template-columns: 1fr;
@@ -72,23 +79,66 @@
     }
 
     .section {
-      margin-bottom: 18px;
-      padding-bottom: 16px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
 
-    .section:last-child {
-      margin-bottom: 0;
+    .section:last-of-type {
+      margin-bottom: 16px;
       padding-bottom: 0;
       border-bottom: none;
     }
 
-    .section h2 {
-      font-size: 1rem;
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
       margin-bottom: 10px;
+    }
+
+    .section.collapsed .section-header {
+      margin-bottom: 0;
+    }
+
+    .section.collapsed .section-body {
+      display: none;
+    }
+
+    .section-header h2 {
+      font-size: 1rem;
+      margin: 0;
+      flex: 1;
+    }
+
+    .section-header-right {
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .collapse-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      transition: transform 0.15s, background-color 0.12s;
+    }
+
+    .section-header:hover .collapse-chevron {
+      background: #f0ece4;
+      color: var(--text);
+    }
+
+    .section.collapsed .collapse-chevron {
+      transform: rotate(-90deg);
     }
 
     label {
@@ -96,6 +146,20 @@
       font-size: 0.85rem;
       color: var(--muted);
       margin-bottom: 4px;
+    }
+
+    /* Zona de subida y miniatura izquierda con soporte drag & drop */
+    .left-drop-zone {
+      border: 2px dashed transparent;
+      border-radius: 10px;
+      padding: 4px;
+      margin: -4px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .left-drop-zone.drag-over {
+      border-color: var(--accent);
+      background: #fff6f2;
     }
 
     input[type="file"] {
@@ -108,6 +172,7 @@
       cursor: pointer;
     }
 
+    /* Zona de recorte interactivo */
     .crop-wrapper {
       margin-top: 10px;
       display: none;
@@ -182,10 +247,19 @@
       border-radius: 6px;
       font-size: 0.8rem;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
-    .btn-small:hover {
+    .btn-small:hover:not(:disabled) {
       background: #e5dfd3;
+    }
+
+    .btn-small:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .checkbox-row {
@@ -202,12 +276,40 @@
       margin-top: 12px;
     }
 
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 4px;
+    /* Sliders de ajuste manual de color */
+    .sliders-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
+    .slider-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 40px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+    }
+
+    .slider-row span.slider-label {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .slider-val {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Paleta y stock de fichas */
     .palette-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -225,84 +327,173 @@
       position: relative;
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 5px 7px;
+      gap: 6px;
+      padding: 5px 6px;
       background: #faf9f7;
       border: 1px solid var(--border);
       border-radius: 8px;
       transition: border-color 0.12s, background-color 0.12s;
     }
 
-    .color-card.active-brush {
-      border-color: var(--accent);
-      background: #fff6f2;
-      box-shadow: 0 0 0 1px var(--accent);
+    .color-card:hover {
+      border-color: #cfc7ba;
     }
 
-    .swatch-btn {
+    .swatch-picker-wrap {
+      position: relative;
       width: 24px;
       height: 24px;
       flex-shrink: 0;
       border-radius: 6px;
-      border: 1px solid rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(0, 0, 0, 0.25);
       cursor: pointer;
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .swatch-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: -4px;
+      width: 34px;
+      height: 34px;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
     }
 
     .color-meta {
       flex: 1;
       min-width: 0;
-      cursor: pointer;
     }
 
     .color-name {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.2;
+      line-height: 1.25;
+      cursor: text;
+      border-radius: 4px;
+      padding: 1px 3px;
+      margin: -1px -3px;
+    }
+
+    .color-name:hover {
+      background: #ece7de;
+    }
+
+    .color-name-input {
+      width: 100% !important;
+      padding: 1px 4px !important;
+      font-size: 0.76rem !important;
+      font-weight: 600;
+      border: 1px solid var(--accent) !important;
+      border-radius: 4px !important;
+      outline: none;
     }
 
     .color-hex {
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       color: var(--muted);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 1px;
     }
 
     .limit-input {
-      width: 56px !important;
-      padding: 4px 5px !important;
-      font-size: 0.78rem !important;
+      width: 48px !important;
+      padding: 3px 4px !important;
+      font-size: 0.76rem !important;
       text-align: center;
       flex-shrink: 0;
     }
 
-    .swatch-remove {
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      width: 16px;
-      height: 16px;
-      background: #2c2a29;
-      color: #fff;
-      border: none;
-      border-radius: 50%;
-      font-size: 11px;
-      line-height: 16px;
-      text-align: center;
-      cursor: pointer;
-      display: none;
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex-shrink: 0;
     }
 
-    .color-card:hover .swatch-remove {
-      display: block;
+    .icon-mini-btn {
+      width: 20px;
+      height: 18px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .icon-mini-btn:hover {
+      background: #e8e2d7;
+      color: var(--text);
+    }
+
+    .icon-mini-btn.save-btn.saved-flash {
+      background: #d8f3dc;
+      color: #1b4332;
+    }
+
+    .icon-mini-btn.del-btn:hover {
+      background: #fde2e2;
+      color: #b02a37;
+    }
+
+    /* Casilla vacia + para anadir color */
+    .add-color-card {
+      position: relative;
+      justify-content: center;
+      border: 1px dashed #c8bfb0;
+      background: #fcfbf9;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .add-color-card:hover {
+      border-color: var(--accent);
+      background: #fff8f5;
+    }
+
+    .add-swatch-plus {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px dashed #a89f91;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .add-color-card:hover .add-swatch-plus {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .add-color-card input[type="color"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
     }
 
     .bulk-limit-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       padding: 7px 9px;
       background: #faf9f7;
       border: 1px solid var(--border);
@@ -315,40 +506,6 @@
       padding: 5px 7px;
       font-size: 0.82rem;
       text-align: center;
-    }
-
-    .stock-summary {
-      font-size: 0.78rem;
-      padding: 6px 9px;
-      border-radius: 6px;
-      margin-bottom: 10px;
-      background: #f5f2eb;
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-
-    .stock-summary.warning {
-      background: var(--warn-bg);
-      border-color: var(--warn-border);
-      color: var(--warn-text);
-    }
-
-    .add-color-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    input[type="color"] {
-      width: 40px;
-      height: 34px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px;
-      background: #fff;
-      cursor: pointer;
     }
 
     .saved-palettes-box {
@@ -453,6 +610,7 @@
       cursor: not-allowed;
     }
 
+    /* Zona del patron + Zoom + Drag & Drop */
     .canvas-header {
       display: flex;
       justify-content: space-between;
@@ -466,19 +624,70 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .zoom-btn {
+      background: transparent;
+      border: none;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .zoom-btn:hover:not(:disabled) {
+      background: #ece6dc;
+    }
+
+    .zoom-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .zoom-label-btn {
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      min-width: 58px;
+      font-weight: 500;
     }
 
     .canvas-container {
       background: #faf9f7;
-      border: 1px solid var(--border);
+      border: 2px dashed transparent;
+      box-shadow: inset 0 0 0 1px var(--border);
       border-radius: 8px;
       padding: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 68vh;
-      min-height: 340px;
+      height: 66vh;
+      min-height: 360px;
       overflow: hidden;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .canvas-container.zoomed {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow: auto;
+    }
+
+    .canvas-container.drag-over {
+      border-color: var(--accent);
+      background: #fff6f2;
+      box-shadow: none;
     }
 
     canvas#patternCanvas {
@@ -486,6 +695,8 @@
       max-height: 100%;
       width: auto;
       height: auto;
+      margin: auto;
+      flex-shrink: 0;
       object-fit: contain;
       cursor: crosshair;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
@@ -496,6 +707,8 @@
       color: var(--muted);
       font-size: 0.95rem;
       text-align: center;
+      pointer-events: none;
+      padding: 20px;
     }
 
     .info-bar {
@@ -516,6 +729,7 @@
       display: none;
     }
 
+    /* Pastillas de leyenda seleccionables como pincel */
     .legend {
       margin-top: 14px;
       display: flex;
@@ -529,9 +743,21 @@
       gap: 6px;
       background: #faf9f7;
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 20px;
       font-size: 0.82rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, border-color 0.12s, box-shadow 0.12s, background-color 0.12s;
+    }
+
+    .legend-item:hover {
+      border-color: #bfb6a8;
+      background: #f3efe8;
+    }
+
+    .legend-item.unused-color {
+      opacity: 0.65;
     }
 
     .legend-item.over-limit {
@@ -540,19 +766,29 @@
       color: var(--warn-text);
     }
 
+    .legend-item.active-brush {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+      background: #fff6f2;
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
     .legend-dot {
       width: 14px;
       height: 14px;
       border-radius: 50%;
       border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
     }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>🧩 Conversor de Imagen a Patrón Plus-Plus</h1>
-    <p>Sube una imagen, recorta la zona que quieras, ajusta tus fichas disponibles y obtén tu patrón.</p>
+    <h1>&#129513; Conversor de Imagen a Patr&oacute;n Plus-Plus</h1>
+    <p>Sube o arrastra una imagen, ajusta el dise&ntilde;o y haz clic en las pastillas de colores para retocar.</p>
   </header>
 
   <main class="layout">
@@ -560,133 +796,176 @@
     <aside class="panel">
       <!-- 1. Imagen y Recorte -->
       <div class="section">
-        <h2>1. Imagen y recorte</h2>
-        <input type="file" id="imageInput" accept="image/*" />
-        <div id="cropWrapper" class="crop-wrapper">
-          <canvas id="cropCanvas"></canvas>
-          <div class="crop-toolbar">
-            <span class="crop-info">Arrastra las esquinas o dibuja un recuadro.</span>
-            <button type="button" class="btn-small" id="resetCropBtn" style="white-space: nowrap;">
-              Imagen completa
-            </button>
+        <div class="section-header" data-collapse>
+          <h2>1. Imagen y recorte</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div id="leftDropZone" class="left-drop-zone">
+            <input type="file" id="imageInput" accept="image/*" />
+            <div id="cropWrapper" class="crop-wrapper">
+              <canvas id="cropCanvas"></canvas>
+              <div class="crop-toolbar">
+                <span class="crop-info">Arrastra las esquinas o suelta otra imagen aqu&iacute;.</span>
+                <button type="button" class="btn-small" id="resetCropBtn" style="white-space: nowrap;">
+                  Imagen completa
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 2. Tamaño y Acabado -->
+      <!-- 2. Tamano y Dithering -->
       <div class="section">
-        <h2>2. Tamaño y acabado</h2>
-        <div class="presets">
-          <button type="button" class="btn-small" onclick="setPreset(20)">20</button>
-          <button type="button" class="btn-small" onclick="setPreset(30)">30</button>
-          <button type="button" class="btn-small" onclick="setPreset(40)">40</button>
-          <button type="button" class="btn-small" onclick="setPreset(50)">50</button>
-          <button type="button" class="btn-small" onclick="setPreset(60)">60</button>
-        </div>
-        <div class="grid-inputs">
-          <div>
-            <label for="colsInput">Ancho (fichas)</label>
-            <input type="number" id="colsInput" value="30" min="5" max="120" />
-          </div>
-          <div>
-            <label for="rowsInput">Alto (filas)</label>
-            <input type="number" id="rowsInput" value="30" min="5" max="120" disabled />
+        <div class="section-header" data-collapse>
+          <h2>2. Tama&ntilde;o y dithering</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
           </div>
         </div>
+        <div class="section-body">
+          <div class="presets">
+            <button type="button" class="btn-small" onclick="setPreset(20)">20</button>
+            <button type="button" class="btn-small" onclick="setPreset(30)">30</button>
+            <button type="button" class="btn-small" onclick="setPreset(40)">40</button>
+            <button type="button" class="btn-small" onclick="setPreset(50)">50</button>
+            <button type="button" class="btn-small" onclick="setPreset(60)">60</button>
+          </div>
+          <div class="grid-inputs">
+            <div>
+              <label for="colsInput">Ancho (fichas)</label>
+              <input type="number" id="colsInput" value="30" min="5" max="120" />
+            </div>
+            <div>
+              <label for="rowsInput">Alto (filas)</label>
+              <input type="number" id="rowsInput" value="30" min="5" max="120" disabled />
+            </div>
+          </div>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="keepAspect" checked />
-          Mantener proporción de la imagen
-        </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="keepAspect" checked />
+            Mantener proporci&oacute;n de la imagen
+          </label>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="showGrid" />
-          Mostrar líneas y números de fila
-        </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="showGrid" />
+            Mostrar l&iacute;neas y n&uacute;meros de fila
+          </label>
 
-        <label class="checkbox-row">
-          <input type="checkbox" id="autoEnhance" checked />
-          Realce automático para patrón
-        </label>
-        <p class="hint" style="margin-left: 22px;">
-          Aumenta contraste y viveza antes de convertir.
-        </p>
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoEnhance" checked />
+            Realce autom&aacute;tico base
+          </label>
 
-        <div class="select-group">
-          <label for="ditheringSelect">Algoritmo de Dithering (simular tonos)</label>
-          <select id="ditheringSelect">
-            <option value="floyd-steinberg" selected>Floyd-Steinberg (suave y clásico)</option>
-            <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
-            <option value="burkes">Burkes (difuminado equilibrado)</option>
-            <option value="none">Sin dithering (colores planos)</option>
-          </select>
+          <div class="select-group">
+            <label for="ditheringSelect">Algoritmo de Dithering (simular tonos)</label>
+            <select id="ditheringSelect">
+              <option value="floyd-steinberg" selected>Floyd-Steinberg (suave y cl&aacute;sico)</option>
+              <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
+              <option value="burkes">Burkes (difuminado equilibrado)</option>
+              <option value="none">Sin dithering (colores planos)</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <!-- 3. Colores y Stock de fichas -->
+      <!-- 3. Ajuste Manual de Color -->
       <div class="section">
-        <h2>3. Colores y stock de fichas</h2>
-        <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 8px;">
-          Haz clic en un color para usarlo como pincel. Indica cuántas piezas tienes de cada uno (vacío = ∞).
-        </p>
-
-        <div id="paletteList" class="palette-grid"></div>
-
-        <div class="bulk-limit-row">
-          <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Cambiar todos:</span>
-          <input type="number" id="bulkLimitInput" value="170" min="0" />
-          <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
-          <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin límite (∞)">∞ Todos</button>
-        </div>
-
-        <div id="stockSummary" class="stock-summary"></div>
-
-        <div class="add-color-row">
-          <input type="color" id="newColorPicker" value="#e07a5f" />
-          <button type="button" class="btn-small" id="addColorBtn" style="padding: 8px 10px;">
-            + Añadir color
-          </button>
-          <button type="button" class="btn-small" id="resetPaletteBtn" style="padding: 8px 10px;" title="Volver a Plus-Plus Basic (170 por color)">
-            Restaurar Basic
-          </button>
-        </div>
-
-        <div class="saved-palettes-box">
-          <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas guardadas</label>
-          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-            <input type="text" id="paletteNameInput" placeholder="Guardar paleta en este navegador..." />
-            <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
-              Guardar
-            </button>
+        <div class="section-header" data-collapse>
+          <h2>3. Ajuste manual de color</h2>
+          <div class="section-header-right">
+            <button type="button" class="btn-small" id="resetAdjustBtn">Restablecer</button>
+            <span class="collapse-chevron">&#9662;</span>
           </div>
-          <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+        </div>
+        <div class="section-body">
+          <div class="sliders-box">
+            <div class="slider-row">
+              <span class="slider-label">Brillo</span>
+              <input type="range" id="adjBrightness" min="-100" max="100" value="0" />
+              <span class="slider-val" id="valBrightness">0</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Contraste</span>
+              <input type="range" id="adjContrast" min="-60" max="100" value="0" />
+              <span class="slider-val" id="valContrast">0</span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-label">Saturaci&oacute;n</span>
+              <input type="range" id="adjSaturation" min="-100" max="150" value="0" />
+              <span class="slider-val" id="valSaturation">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Paleta y Stock de fichas -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>4. Paleta y stock de referencia</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 8px;">
+            Pulsa el cuadro de color para editar el tono, o el nombre para renombrarlo. Usa <strong>+</strong> para a&ntilde;adir otro.
+          </p>
+
+          <div id="paletteList" class="palette-grid"></div>
+
+          <div class="bulk-limit-row">
+            <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Cambiar todos:</span>
+            <input type="number" id="bulkLimitInput" value="170" min="0" />
+            <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
+            <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin l&iacute;mite (&infin;)">&infin; Todos</button>
+          </div>
+
+          <div class="saved-palettes-box">
+            <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas guardadas</label>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <input type="text" id="paletteNameInput" placeholder="Guardar paleta en este navegador..." />
+              <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
+                Guardar
+              </button>
+            </div>
+            <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+          </div>
         </div>
       </div>
 
       <button type="button" class="btn-primary" id="generateBtn">
-        ✨ Generar Patrón
+        &#10024; Generar Patr&oacute;n
       </button>
     </aside>
 
     <!-- Panel de Resultado -->
-    <section class="panel">
+    <section class="panel result-panel">
       <div class="canvas-header">
         <div>
-          <h2 style="font-size: 1.1rem;">Resultado del Patrón</h2>
+          <h2 style="font-size: 1.1rem;">Resultado del Patr&oacute;n</h2>
         </div>
         <div class="header-actions">
+          <div class="zoom-controls" title="Zoom de la vista previa (tambi&eacute;n Ctrl + rueda)">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" disabled title="Alejar">&minus;</button>
+            <button type="button" class="zoom-btn zoom-label-btn" id="zoomResetBtn" disabled title="Restablecer zoom al 100%">100%</button>
+            <button type="button" class="zoom-btn" id="zoomInBtn" disabled title="Acercar">+</button>
+          </div>
           <button type="button" class="btn-outline" id="refreshBtn" disabled title="Volver a generar la imagen final">
-            🔄 Refrescar
+            &#128260; Refrescar
           </button>
           <button type="button" class="btn-secondary" id="downloadBtn" disabled>
-            ⬇ Descargar PNG
+            &#11015; Descargar PNG
           </button>
         </div>
       </div>
 
-      <div class="canvas-container">
+      <div id="canvasContainer" class="canvas-container">
         <p id="placeholderMsg" class="placeholder-msg">
-          Sube una imagen a la izquierda para ver tu patrón aquí.
+          Arrastra una imagen aqu&iacute; o s&uacute;bela en el paso 1 para ver tu patr&oacute;n.
         </p>
         <canvas id="patternCanvas" style="display: none;"></canvas>
       </div>
@@ -694,7 +973,7 @@
       <div id="patternAlert" class="pattern-alert"></div>
 
       <div id="infoBar" class="info-bar">
-        Pasa el ratón sobre la cuadrícula para ver la fila y columna, o haz clic para pintar con la ficha seleccionada.
+        Pasa el rat&oacute;n sobre la cuadr&iacute;cula para ver la fila y columna, o pulsa una pastilla de color abajo para pintar.
       </div>
 
       <div id="legend" class="legend"></div>
@@ -703,26 +982,33 @@
 
   <script>
     // =========================================================================
-    // PALETAS INTEGRADAS EN LA WEB (Fáciles de ampliar en GitHub en el futuro)
+    // ICONOS SVG NITIDOS (independientes de fuentes o codificacion)
+    // =========================================================================
+    const SVG_SAVE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+    const SVG_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const SVG_TRASH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+    // =========================================================================
+    // PALETAS INTEGRADAS EN LA WEB (Faciles de ampliar en GitHub en el futuro)
     // =========================================================================
     const BUILTIN_PALETTES = [
       {
         id: "plusplus-basic",
         name: "Plus-Plus Basic",
         colors: [
-          { name: "Negro",    hex: "#000000" },
-          { name: "Blanco",   hex: "#FFFFFF" },
-          { name: "Rojo",     hex: "#FF0000" },
-          { name: "Amarillo", hex: "#FFFF00" },
-          { name: "Verde",    hex: "#008000" },
-          { name: "Azul",     hex: "#0000FF" },
-          { name: "Morado",   hex: "#800080" },
-          { name: "Gris",     hex: "#808080" },
-          { name: "Marrón",   hex: "#A52A2A" },
-          { name: "Naranja",  hex: "#FF8C00" }
+          { name: "Negro",           hex: "#000000" },
+          { name: "Blanco",          hex: "#FFFFFF" },
+          { name: "Rojo",            hex: "#FF0000" },
+          { name: "Amarillo",        hex: "#FFFF00" },
+          { name: "Verde",           hex: "#008000" },
+          { name: "Azul",            hex: "#0000FF" },
+          { name: "Morado",          hex: "#800080" },
+          { name: "Gris",            hex: "#808080" },
+          { name: "Marr\u00f3n",     hex: "#A52A2A" },
+          { name: "Naranja",         hex: "#FF8C00" }
         ]
       }
-      /* Ejemplo para añadir otra paleta en el futuro:
+      /* Ejemplo para anadir otra paleta en el futuro:
       ,{
         id: "plusplus-pastel",
         name: "Plus-Plus Pastel",
@@ -735,6 +1021,7 @@
     ];
 
     const DEFAULT_PIECES_PER_COLOR = 170;
+    const ZOOM_STEPS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 
     // --- Claves de almacenamiento local ---
     const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v3";
@@ -745,15 +1032,18 @@
     let palette = loadActivePalette();
     let savedPalettes = loadSavedPalettes();
     let colorLimits = loadColorLimits(palette);
-    let activeBrushIndex = 0;
+    let activeBrushHex = palette[0].hex;
     let loadedImage = null;
     let cropRect = { x: 0, y: 0, w: 0, h: 0 };
     let cropDragState = null;
     let patternData = [];
     let gridCols = 30;
     let gridRows = 30;
+    let zoomFactor = 1;
+    let rafPending = false;
 
     // --- DOM ---
+    const leftDropZone = document.getElementById("leftDropZone");
     const imageInput = document.getElementById("imageInput");
     const cropWrapper = document.getElementById("cropWrapper");
     const cropCanvas = document.getElementById("cropCanvas");
@@ -765,20 +1055,29 @@
     const showGrid = document.getElementById("showGrid");
     const autoEnhance = document.getElementById("autoEnhance");
     const ditheringSelect = document.getElementById("ditheringSelect");
+
+    const adjBrightness = document.getElementById("adjBrightness");
+    const adjContrast   = document.getElementById("adjContrast");
+    const adjSaturation = document.getElementById("adjSaturation");
+    const valBrightness = document.getElementById("valBrightness");
+    const valContrast   = document.getElementById("valContrast");
+    const valSaturation = document.getElementById("valSaturation");
+    const resetAdjustBtn = document.getElementById("resetAdjustBtn");
+
     const paletteList = document.getElementById("paletteList");
     const bulkLimitInput = document.getElementById("bulkLimitInput");
     const applyBulkLimitBtn = document.getElementById("applyBulkLimitBtn");
     const clearLimitsBtn = document.getElementById("clearLimitsBtn");
-    const stockSummary = document.getElementById("stockSummary");
-    const newColorPicker = document.getElementById("newColorPicker");
-    const addColorBtn = document.getElementById("addColorBtn");
-    const resetPaletteBtn = document.getElementById("resetPaletteBtn");
     const paletteNameInput = document.getElementById("paletteNameInput");
     const savePaletteBtn = document.getElementById("savePaletteBtn");
     const savedPalettesList = document.getElementById("savedPalettesList");
     const generateBtn = document.getElementById("generateBtn");
     const refreshBtn = document.getElementById("refreshBtn");
     const downloadBtn = document.getElementById("downloadBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomResetBtn = document.getElementById("zoomResetBtn");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const canvasContainer = document.getElementById("canvasContainer");
     const patternCanvas = document.getElementById("patternCanvas");
     const placeholderMsg = document.getElementById("placeholderMsg");
     const patternAlert = document.getElementById("patternAlert");
@@ -788,6 +1087,23 @@
 
     const MARGIN = 28;
     const CELL_SIZE = 20;
+
+    // --- Secciones plegables (collapse) ---
+    document.querySelectorAll("[data-collapse]").forEach((headerEl) => {
+      headerEl.addEventListener("click", () => {
+        const section = headerEl.closest(".section");
+        if (section) section.classList.toggle("collapsed");
+      });
+    });
+
+    resetAdjustBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      adjBrightness.value = 0;
+      adjContrast.value   = 0;
+      adjSaturation.value = 0;
+      syncSliderLabels();
+      if (loadedImage) generatePattern();
+    });
 
     // --- Utilidades de colores y paletas ---
     function normalizeHex(hex) {
@@ -888,7 +1204,7 @@
       } catch (e) {}
     }
 
-    // --- Utilidades matemáticas / color ---
+    // --- Utilidades matematicas / color (Motor original) ---
     function hexToRgb(hex) {
       const clean = hex.replace("#", "");
       const num = parseInt(clean, 16);
@@ -915,31 +1231,79 @@
       );
     }
 
-    function getChroma(c) {
-      const r = clamp(c.r), g = clamp(c.g), b = clamp(c.b);
-      return (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-    }
+    function findClosestPaletteColor(r, g, b, palRgbs) {
+      let minDist = Infinity;
+      let closestIdx = 0;
+      const target = { r, g, b };
 
-    function colorDistanceChromaAware(c1, c2, chromaStrength) {
-      const base = colorDistance(c1, c2);
-      const chroma1 = getChroma(c1);
-      const chroma2 = getChroma(c2);
-      if (chroma1 > 0.22 && chroma2 < 0.08) {
-        return base + (chroma1 - 0.15) * chromaStrength;
+      for (let k = 0; k < palRgbs.length; k++) {
+        const dist = colorDistance(target, palRgbs[k]);
+        if (dist < minDist) {
+          minDist = dist;
+          closestIdx = k;
+        }
       }
-      return base;
+      return closestIdx;
     }
 
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return function () {
-        a |= 0;
-        a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    // --- Carga de imagen (boton + arrastrar y soltar en ambos paneles) ---
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        alert("Por favor, selecciona un archivo de imagen v\u00e1lido.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          cropRect = { x: 0, y: 0, w: img.width, h: img.height };
+          cropWrapper.style.display = "block";
+          setupCropCanvas();
+          if (keepAspect.checked) updateAspectRows();
+          generatePattern();
+        };
+        img.src = event.target.result;
       };
+      reader.readAsDataURL(file);
     }
+
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) loadImageFile(file);
+    });
+
+    function attachDropZone(el) {
+      let dragDepth = 0;
+      el.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth++;
+        el.classList.add("drag-over");
+      });
+      el.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      el.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) el.classList.remove("drag-over");
+      });
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = 0;
+        el.classList.remove("drag-over");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadImageFile(file);
+      });
+    }
+
+    attachDropZone(canvasContainer);
+    attachDropZone(leftDropZone);
 
     // --- Recorte interactivo ---
     function setupCropCanvas() {
@@ -1145,65 +1509,71 @@
       generatePattern();
     });
 
-    // --- Preprocesado transparente ---
+    // --- Preprocesado: Realce base + Brillo, Contraste, Saturacion ---
     function preprocessPixels(data, width, height, enhance, applyPosterize) {
       const count = width * height;
       const out = new Float32Array(count * 3);
 
-      if (!enhance) {
-        for (let i = 0; i < count; i++) {
-          out[i * 3] = data[i * 4];
-          out[i * 3 + 1] = data[i * 4 + 1];
-          out[i * 3 + 2] = data[i * 4 + 2];
-        }
-        return out;
-      }
+      const bright = parseInt(adjBrightness.value, 10) || 0;
+      const contr  = parseInt(adjContrast.value, 10) || 0;
+      const sat    = parseInt(adjSaturation.value, 10) || 0;
 
       let minL = 255;
       let maxL = 0;
-      for (let i = 0; i < count; i++) {
-        const lum = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
-        if (lum < minL) minL = lum;
-        if (lum > maxL) maxL = lum;
+      if (enhance) {
+        for (let i = 0; i < count; i++) {
+          const lum = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+        }
       }
-
       const range = Math.max(1, maxL - minL);
-      const contrast = 1.15;
-      const saturation = 1.20;
-      const posterLevels = 6;
+
+      const baseContrast   = enhance ? 1.24 : 1.0;
+      const baseSaturation = enhance ? 1.32 : 1.0;
+      const userContrast   = Math.pow((100 + contr) / 100, 1.3);
+      const userSaturation = Math.max(0, (100 + sat) / 100);
+
+      const totalContrast   = baseContrast * userContrast;
+      const totalSaturation = baseSaturation * userSaturation;
+      const posterLevels    = 6;
 
       for (let i = 0; i < count; i++) {
         let r = data[i * 4];
         let g = data[i * 4 + 1];
         let b = data[i * 4 + 2];
 
-        if (range < 240 && range > 20) {
+        if (enhance && range < 240 && range > 20) {
           r = ((r - minL) / range) * 255;
           g = ((g - minL) / range) * 255;
           b = ((b - minL) / range) * 255;
         }
 
-        r = (r - 128) * contrast + 128;
-        g = (g - 128) * contrast + 128;
-        b = (b - 128) * contrast + 128;
+        r += bright * 1.35;
+        g += bright * 1.35;
+        b += bright * 1.35;
+
+        r = (r - 128) * totalContrast + 128;
+        g = (g - 128) * totalContrast + 128;
+        b = (b - 128) * totalContrast + 128;
 
         const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-        r = gray + (r - gray) * saturation;
-        g = gray + (g - gray) * saturation;
-        b = gray + (b - gray) * saturation;
+        r = gray + (r - gray) * totalSaturation;
+        g = gray + (g - gray) * totalSaturation;
+        b = gray + (b - gray) * totalSaturation;
 
         r = clamp(r);
         g = clamp(g);
         b = clamp(b);
 
-        if (applyPosterize) {
+        if (enhance && applyPosterize) {
           const step = 255 / (posterLevels - 1);
           r = Math.round(r / step) * step;
           g = Math.round(g / step) * step;
           b = Math.round(b / step) * step;
         }
 
-        out[i * 3] = clamp(r);
+        out[i * 3]     = clamp(r);
         out[i * 3 + 1] = clamp(g);
         out[i * 3 + 2] = clamp(b);
       }
@@ -1211,76 +1581,98 @@
       return out;
     }
 
-    // --- Renderizar paleta activa y stock ---
-    function getCurrentGridTotal() {
-      const c = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
-      const r = Math.max(5, Math.min(120, parseInt(rowsInput.value, 10) || 30));
-      return c * r;
+    // --- Eventos de sliders en tiempo real ---
+    function syncSliderLabels() {
+      valBrightness.textContent = adjBrightness.value;
+      valContrast.textContent   = adjContrast.value;
+      valSaturation.textContent = adjSaturation.value;
     }
 
-    function updateStockSummary() {
-      const totalCells = getCurrentGridTotal();
-      let limitedColorsCount = 0;
-      let hasUnlimited = false;
-      let finiteSum = 0;
-
-      for (const c of palette) {
-        const lim = colorLimits[c.hex];
-        if (lim !== undefined && lim !== null && lim !== "") {
-          limitedColorsCount++;
-          finiteSum += Math.max(0, parseInt(lim, 10) || 0);
-        } else {
-          hasUnlimited = true;
-        }
-      }
-
-      if (limitedColorsCount === 0) {
-        stockSummary.className = "stock-summary";
-        stockSummary.textContent = `Todos los colores sin límite (patrón actual: ${totalCells} fichas).`;
-        return;
-      }
-
-      if (!hasUnlimited && finiteSum < totalCells) {
-        stockSummary.className = "stock-summary warning";
-        stockSummary.textContent = `⚠ Stock total: ${finiteSum} fichas para ${totalCells} necesarias (faltan ${totalCells - finiteSum}).`;
-      } else {
-        stockSummary.className = "stock-summary";
-        stockSummary.textContent = hasUnlimited
-          ? `${limitedColorsCount} color(es) limitados · Resto ilimitado (patrón: ${totalCells} fichas).`
-          : `Stock total disponible: ${finiteSum} fichas (patrón actual: ${totalCells} fichas).`;
-      }
+    function scheduleLiveUpdate() {
+      syncSliderLabels();
+      if (!loadedImage || rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        generatePattern();
+      });
     }
 
+    [adjBrightness, adjContrast, adjSaturation].forEach((slider) => {
+      slider.addEventListener("input", scheduleLiveUpdate);
+    });
+
+    // --- Renderizar paleta activa (edicion de tono y nombre en el mismo slot + casilla +) ---
     function renderPalette() {
       paletteList.innerHTML = "";
+
       palette.forEach((colorObj, index) => {
         const card = document.createElement("div");
-        card.className = "color-card" + (index === activeBrushIndex ? " active-brush" : "");
+        card.className = "color-card";
 
-        const swatchBtn = document.createElement("div");
-        swatchBtn.className = "swatch-btn";
-        swatchBtn.style.backgroundColor = colorObj.hex;
-        swatchBtn.title = `Usar ${colorObj.name} como pincel`;
-        swatchBtn.addEventListener("click", () => {
-          activeBrushIndex = index;
-          renderPalette();
-        });
+        // Cuadro de color clicable: abre el selector nativo de color
+        const swatchWrap = document.createElement("label");
+        swatchWrap.className = "swatch-picker-wrap";
+        swatchWrap.style.backgroundColor = colorObj.hex;
+        swatchWrap.title = `Cambiar tono de ${colorObj.name} (${colorObj.hex})`;
+
+        const colorInput = document.createElement("input");
+        colorInput.type = "color";
+        colorInput.value = colorObj.hex.toLowerCase();
+        swatchWrap.appendChild(colorInput);
 
         const meta = document.createElement("div");
         meta.className = "color-meta";
-        meta.title = `${colorObj.name} (${colorObj.hex}) — Clic para pintar`;
-        meta.addEventListener("click", () => {
-          activeBrushIndex = index;
-          renderPalette();
-        });
 
         const nameEl = document.createElement("div");
         nameEl.className = "color-name";
         nameEl.textContent = colorObj.name;
+        nameEl.title = "Pulsa el nombre para cambiarlo";
 
         const hexEl = document.createElement("div");
         hexEl.className = "color-hex";
         hexEl.textContent = colorObj.hex;
+
+        // Edicion inline del nombre al hacer clic sobre el nombre
+        let editingName = false;
+        nameEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (editingName) return;
+          editingName = true;
+
+          const nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.className = "color-name-input";
+          nameInput.value = palette[index].name;
+          nameEl.replaceWith(nameInput);
+          nameInput.focus();
+          nameInput.select();
+
+          const finishEdit = (save) => {
+            if (!editingName) return;
+            editingName = false;
+            if (save) {
+              const trimmed = nameInput.value.trim();
+              palette[index].name = trimmed || palette[index].hex;
+              saveActivePalette();
+              if (patternData.length > 0) updateLegend();
+            }
+            nameEl.textContent = palette[index].name;
+            nameInput.replaceWith(nameEl);
+          };
+
+          nameInput.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              finishEdit(true);
+            } else if (ev.key === "Escape") {
+              ev.preventDefault();
+              finishEdit(false);
+            }
+          });
+
+          nameInput.addEventListener("blur", () => finishEdit(true));
+        });
 
         meta.appendChild(nameEl);
         meta.appendChild(hexEl);
@@ -1289,55 +1681,166 @@
         limitInput.type = "number";
         limitInput.min = "0";
         limitInput.className = "limit-input";
-        limitInput.placeholder = "∞";
-        limitInput.title = `Máximo de fichas ${colorObj.name} (vacío = sin límite)`;
+        limitInput.placeholder = "\u221E";
+        limitInput.title = `Stock de ${colorObj.name} (vac\u00edo = sin l\u00edmite)`;
         if (colorLimits[colorObj.hex] !== undefined && colorLimits[colorObj.hex] !== "") {
           limitInput.value = colorLimits[colorObj.hex];
         }
 
-        let limitDebounce = null;
         limitInput.addEventListener("input", () => {
           const val = limitInput.value.trim();
+          const currentHex = palette[index].hex;
           if (val === "") {
-            delete colorLimits[colorObj.hex];
+            delete colorLimits[currentHex];
           } else {
-            colorLimits[colorObj.hex] = Math.max(0, parseInt(val, 10) || 0);
+            colorLimits[currentHex] = Math.max(0, parseInt(val, 10) || 0);
           }
           persistColorLimits();
-          updateStockSummary();
-          if (loadedImage) {
-            clearTimeout(limitDebounce);
-            limitDebounce = setTimeout(generatePattern, 240);
-          }
+          if (patternData.length > 0) updateLegend();
         });
 
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const saveSlotBtn = document.createElement("button");
+        saveSlotBtn.type = "button";
+        saveSlotBtn.className = "icon-mini-btn save-btn";
+        saveSlotBtn.innerHTML = SVG_SAVE;
+        saveSlotBtn.title = "Guardar cambios en este color";
+
         const removeBtn = document.createElement("button");
-        removeBtn.className = "swatch-remove";
-        removeBtn.textContent = "×";
+        removeBtn.type = "button";
+        removeBtn.className = "icon-mini-btn del-btn";
+        removeBtn.innerHTML = SVG_TRASH;
         removeBtn.title = "Eliminar color";
+
+        let editRaf = false;
+        function commitSlotColor(newRawHex, flashSave = false) {
+          const oldHex = palette[index].hex;
+          const oldName = palette[index].name;
+          const newHex = normalizeHex(newRawHex);
+
+          // Si tenia nombre personalizado, se conserva; si era generico/hex, se actualiza
+          const wasDefaultName = (oldName === oldHex) || (oldName === findKnownColorName(oldHex));
+          const newName = wasDefaultName ? (findKnownColorName(newHex) || newHex) : oldName;
+
+          if (oldHex !== newHex) {
+            if (colorLimits[oldHex] !== undefined && colorLimits[newHex] === undefined) {
+              colorLimits[newHex] = colorLimits[oldHex];
+              delete colorLimits[oldHex];
+              persistColorLimits();
+            }
+            if (activeBrushHex === oldHex) {
+              activeBrushHex = newHex;
+            }
+          }
+
+          palette[index] = { name: newName, hex: newHex };
+          swatchWrap.style.backgroundColor = newHex;
+          nameEl.textContent = newName;
+          hexEl.textContent = newHex;
+          saveActivePalette();
+
+          if (flashSave) {
+            saveSlotBtn.innerHTML = SVG_CHECK;
+            saveSlotBtn.classList.add("saved-flash");
+            setTimeout(() => {
+              saveSlotBtn.innerHTML = SVG_SAVE;
+              saveSlotBtn.classList.remove("saved-flash");
+            }, 900);
+          }
+
+          if (loadedImage && !editRaf) {
+            editRaf = true;
+            requestAnimationFrame(() => {
+              editRaf = false;
+              generatePattern();
+            });
+          }
+        }
+
+        colorInput.addEventListener("input", () => {
+          commitSlotColor(colorInput.value, false);
+        });
+
+        colorInput.addEventListener("change", () => {
+          commitSlotColor(colorInput.value, true);
+        });
+
+        saveSlotBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          commitSlotColor(colorInput.value, true);
+        });
+
         removeBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           if (palette.length <= 2) {
-            alert("Necesitas al menos 2 colores para generar un patrón.");
+            alert("Necesitas al menos 2 colores para generar un patr\u00f3n.");
             return;
           }
+          const removedHex = palette[index].hex;
           palette.splice(index, 1);
-          if (activeBrushIndex >= palette.length) {
-            activeBrushIndex = palette.length - 1;
+          if (activeBrushHex === removedHex) {
+            activeBrushHex = palette[0].hex;
           }
           saveActivePalette();
           renderPalette();
           if (loadedImage) generatePattern();
         });
 
-        card.appendChild(swatchBtn);
+        actions.appendChild(saveSlotBtn);
+        actions.appendChild(removeBtn);
+
+        card.appendChild(swatchWrap);
         card.appendChild(meta);
         card.appendChild(limitInput);
-        card.appendChild(removeBtn);
+        card.appendChild(actions);
         paletteList.appendChild(card);
       });
 
-      updateStockSummary();
+      // Casilla vacia con "+" al final del listado para anadir un nuevo color
+      const addCard = document.createElement("label");
+      addCard.className = "color-card add-color-card";
+      addCard.title = "Pulsa para elegir y a\u00f1adir un color nuevo";
+
+      const plusBox = document.createElement("div");
+      plusBox.className = "add-swatch-plus";
+      plusBox.textContent = "+";
+
+      const addText = document.createElement("div");
+      addText.className = "color-name";
+      addText.style.color = "var(--muted)";
+      addText.style.cursor = "pointer";
+      addText.textContent = "A\u00f1adir color";
+
+      const addInput = document.createElement("input");
+      addInput.type = "color";
+      addInput.value = "#e07a5f";
+      addInput.addEventListener("change", () => {
+        const newHex = normalizeHex(addInput.value);
+        if (palette.some((c) => c.hex === newHex)) {
+          alert(`El color ${newHex} ya est\u00e1 en tu paleta.`);
+          return;
+        }
+        palette.push({
+          name: findKnownColorName(newHex) || newHex,
+          hex: newHex
+        });
+        const hasAnyLimit = Object.keys(colorLimits).length > 0;
+        if (hasAnyLimit && colorLimits[newHex] === undefined) {
+          colorLimits[newHex] = Math.max(0, parseInt(bulkLimitInput.value, 10) || DEFAULT_PIECES_PER_COLOR);
+          persistColorLimits();
+        }
+        saveActivePalette();
+        renderPalette();
+        if (loadedImage) generatePattern();
+        else if (patternData.length > 0) updateLegend();
+      });
+
+      addCard.appendChild(plusBox);
+      addCard.appendChild(addText);
+      addCard.appendChild(addInput);
+      paletteList.appendChild(addCard);
     }
 
     // --- Renderizar paletas guardadas ---
@@ -1387,7 +1890,7 @@
       loadBtn.textContent = "Usar";
       loadBtn.addEventListener("click", () => {
         palette = normalizeColorList(item.colors);
-        activeBrushIndex = 0;
+        activeBrushHex = palette[0].hex;
         saveActivePalette();
         renderPalette();
         if (loadedImage) generatePattern();
@@ -1397,7 +1900,7 @@
       if (!isBuiltin) {
         const delBtn = document.createElement("button");
         delBtn.className = "btn-small";
-        delBtn.textContent = "🗑";
+        delBtn.innerHTML = SVG_TRASH;
         delBtn.title = "Borrar esta paleta";
         delBtn.addEventListener("click", () => {
           savedPalettes.splice(localIdx, 1);
@@ -1422,24 +1925,6 @@
       });
     }
 
-    addColorBtn.addEventListener("click", () => {
-      const newHex = normalizeHex(newColorPicker.value);
-      if (!palette.some((c) => c.hex === newHex)) {
-        palette.push({
-          name: findKnownColorName(newHex) || newHex,
-          hex: newHex
-        });
-        if (colorLimits[newHex] === undefined) {
-          colorLimits[newHex] = DEFAULT_PIECES_PER_COLOR;
-          persistColorLimits();
-        }
-        activeBrushIndex = palette.length - 1;
-        saveActivePalette();
-        renderPalette();
-        if (loadedImage) generatePattern();
-      }
-    });
-
     applyBulkLimitBtn.addEventListener("click", () => {
       const raw = bulkLimitInput.value.trim();
       if (raw === "") {
@@ -1452,25 +1937,14 @@
       }
       persistColorLimits();
       renderPalette();
-      if (loadedImage) generatePattern();
+      if (patternData.length > 0) updateLegend();
     });
 
     clearLimitsBtn.addEventListener("click", () => {
       colorLimits = {};
       persistColorLimits();
       renderPalette();
-      if (loadedImage) generatePattern();
-    });
-
-    resetPaletteBtn.addEventListener("click", () => {
-      palette = normalizeColorList(BUILTIN_PALETTES[0].colors);
-      colorLimits = buildDefaultLimits(palette, DEFAULT_PIECES_PER_COLOR);
-      bulkLimitInput.value = DEFAULT_PIECES_PER_COLOR;
-      activeBrushIndex = 0;
-      saveActivePalette();
-      persistColorLimits();
-      renderPalette();
-      if (loadedImage) generatePattern();
+      if (patternData.length > 0) updateLegend();
     });
 
     savePaletteBtn.addEventListener("click", () => {
@@ -1500,7 +1974,6 @@
       } else {
         rowsInput.value = size;
       }
-      updateStockSummary();
       if (loadedImage) generatePattern();
     }
 
@@ -1513,18 +1986,12 @@
 
     colsInput.addEventListener("input", () => {
       if (keepAspect.checked) updateAspectRows();
-      updateStockSummary();
-    });
-
-    rowsInput.addEventListener("input", () => {
-      updateStockSummary();
     });
 
     keepAspect.addEventListener("change", () => {
       rowsInput.disabled = keepAspect.checked;
       if (keepAspect.checked && loadedImage) {
         updateAspectRows();
-        updateStockSummary();
         generatePattern();
       }
     });
@@ -1541,417 +2008,84 @@
       if (loadedImage) generatePattern();
     });
 
-    // --- Cargar imagen ---
-    imageInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    // --- Herramienta de Zoom (empequenecer < 100% y ampliar > 100%) ---
+    function applyCanvasZoom() {
+      if (patternData.length === 0) return;
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          loadedImage = img;
-          cropRect = { x: 0, y: 0, w: img.width, h: img.height };
-          cropWrapper.style.display = "block";
-          setupCropCanvas();
-          if (keepAspect.checked) updateAspectRows();
-          updateStockSummary();
-          generatePattern();
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
+      if (zoomFactor === 1) {
+        canvasContainer.classList.remove("zoomed");
+        patternCanvas.style.width = "";
+        patternCanvas.style.height = "";
+        patternCanvas.style.maxWidth = "100%";
+        patternCanvas.style.maxHeight = "100%";
+      } else {
+        if (zoomFactor > 1) {
+          canvasContainer.classList.add("zoomed");
+        } else {
+          canvasContainer.classList.remove("zoomed");
+        }
+
+        const pad = 28;
+        const maxW = Math.max(120, canvasContainer.clientWidth - pad);
+        const maxH = Math.max(120, canvasContainer.clientHeight - pad);
+        const fitScale = Math.min(maxW / patternCanvas.width, maxH / patternCanvas.height);
+        const targetW = Math.max(24, Math.round(patternCanvas.width * fitScale * zoomFactor));
+        const targetH = Math.max(24, Math.round(patternCanvas.height * fitScale * zoomFactor));
+
+        patternCanvas.style.maxWidth = "none";
+        patternCanvas.style.maxHeight = "none";
+        patternCanvas.style.width = `${targetW}px`;
+        patternCanvas.style.height = `${targetH}px`;
+      }
+
+      zoomResetBtn.textContent = `${Math.round(zoomFactor * 100)}%`;
+      zoomOutBtn.disabled = zoomFactor <= ZOOM_STEPS[0];
+      zoomInBtn.disabled = zoomFactor >= ZOOM_STEPS[ZOOM_STEPS.length - 1];
+    }
+
+    zoomInBtn.addEventListener("click", () => {
+      const idx = ZOOM_STEPS.findIndex((z) => z > zoomFactor);
+      if (idx !== -1) {
+        zoomFactor = ZOOM_STEPS[idx];
+        applyCanvasZoom();
+      }
     });
 
-    // --- Pasada clásica (sin restricciones excedidas) ---
-    function runStandardDitherPass(srcBuffer, cols, rows, palRgbs, limits, ditherMode) {
-      const buf = new Float32Array(srcBuffer);
-      const P = palette.length;
-      const counts = new Array(P).fill(0);
-      const grid = Array.from({ length: rows }, () => Array(cols));
-      const chromaPenalty = (ditherMode === "none") ? 320 : 140;
-
-      const addError = (r, c, errR, errG, errB, weight) => {
-        if (r < 0 || r >= rows || c < 0 || c >= cols) return;
-        const idx = (r * cols + c) * 3;
-        buf[idx]     = clamp(buf[idx]     + errR * weight, -350, 605);
-        buf[idx + 1] = clamp(buf[idx + 1] + errG * weight, -350, 605);
-        buf[idx + 2] = clamp(buf[idx + 2] + errB * weight, -350, 605);
-      };
-
-      for (let r = 0; r < rows; r++) {
-        const dir = (r % 2 === 0) ? 1 : -1;
-        const cStart = (dir === 1) ? 0 : cols - 1;
-        const cEnd = (dir === 1) ? cols : -1;
-
-        for (let c = cStart; c !== cEnd; c += dir) {
-          const idx = (r * cols + c) * 3;
-          // NO recortar a [0, 255]: el error acumulado debe conservarse para que
-          // los tonos vecinos (azul/verde/blanco) compensen al gris.
-          const oldR = buf[idx];
-          const oldG = buf[idx + 1];
-          const oldB = buf[idx + 2];
-          const target = { r: oldR, g: oldG, b: oldB };
-
-          let bestK = -1;
-          let bestDist = Infinity;
-          for (let k = 0; k < P; k++) {
-            if (limits[k] === 0) continue;
-            const d = colorDistanceChromaAware(target, palRgbs[k], chromaPenalty);
-            if (d < bestDist) {
-              bestDist = d;
-              bestK = k;
-            }
-          }
-          if (bestK === -1) bestK = 0;
-
-          grid[r][c] = palette[bestK].hex;
-          counts[bestK]++;
-
-          if (ditherMode !== "none") {
-            const newRgb = palRgbs[bestK];
-            const errR = oldR - newRgb.r;
-            const errG = oldG - newRgb.g;
-            const errB = oldB - newRgb.b;
-
-            if (ditherMode === "floyd-steinberg") {
-              addError(r,     c + dir, errR, errG, errB, 7 / 16);
-              addError(r + 1, c - dir, errR, errG, errB, 3 / 16);
-              addError(r + 1, c,       errR, errG, errB, 5 / 16);
-              addError(r + 1, c + dir, errR, errG, errB, 1 / 16);
-            } else if (ditherMode === "sierra-lite") {
-              addError(r,     c + dir, errR, errG, errB, 2 / 4);
-              addError(r + 1, c - dir, errR, errG, errB, 1 / 4);
-              addError(r + 1, c,       errR, errG, errB, 1 / 4);
-            } else if (ditherMode === "burkes") {
-              addError(r,     c + dir,     errR, errG, errB, 8 / 32);
-              addError(r,     c + 2 * dir, errR, errG, errB, 4 / 32);
-              addError(r + 1, c - 2 * dir, errR, errG, errB, 2 / 32);
-              addError(r + 1, c - dir,     errR, errG, errB, 4 / 32);
-              addError(r + 1, c,           errR, errG, errB, 8 / 32);
-              addError(r + 1, c + dir,     errR, errG, errB, 4 / 32);
-              addError(r + 1, c + 2 * dir, errR, errG, errB, 2 / 32);
-            }
-          }
-        }
+    zoomOutBtn.addEventListener("click", () => {
+      const reversed = [...ZOOM_STEPS].reverse();
+      const prev = reversed.find((z) => z < zoomFactor);
+      if (prev !== undefined) {
+        zoomFactor = prev;
+        applyCanvasZoom();
       }
+    });
 
-      return { grid, counts };
-    }
+    zoomResetBtn.addEventListener("click", () => {
+      zoomFactor = 1;
+      applyCanvasZoom();
+    });
 
-    // --- Optimizador 2D de Dithering con Stock Limitado ---
-    function solveConstrainedDither2D(rawBuffer, cols, rows, palRgbs, limits) {
-      const N = cols * rows;
-      const P = palette.length;
-      const rng = mulberry32(1337);
-
-      const palR = new Float32Array(P);
-      const palG = new Float32Array(P);
-      const palB = new Float32Array(P);
-      for (let k = 0; k < P; k++) {
-        palR[k] = palRgbs[k].r;
-        palG[k] = palRgbs[k].g;
-        palB[k] = palRgbs[k].b;
+    canvasContainer.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey || patternData.length === 0) return;
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        const next = ZOOM_STEPS.find((z) => z > zoomFactor);
+        if (next !== undefined) zoomFactor = next;
+      } else {
+        const prev = [...ZOOM_STEPS].reverse().find((z) => z < zoomFactor);
+        if (prev !== undefined) zoomFactor = prev;
       }
+      applyCanvasZoom();
+    }, { passive: false });
 
-      const origR = new Float32Array(N);
-      const origG = new Float32Array(N);
-      const origB = new Float32Array(N);
-      for (let i = 0; i < N; i++) {
-        origR[i] = rawBuffer[i * 3];
-        origG[i] = rawBuffer[i * 3 + 1];
-        origB[i] = rawBuffer[i * 3 + 2];
-      }
+    window.addEventListener("resize", () => {
+      if (patternData.length > 0 && zoomFactor !== 1) applyCanvasZoom();
+    });
 
-      const wSum = new Float32Array(N);
-      const blurOrigR = new Float32Array(N);
-      const blurOrigG = new Float32Array(N);
-      const blurOrigB = new Float32Array(N);
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = r * cols + c;
-          let ws = 0, sR = 0, sG = 0, sB = 0;
-          for (let dr = -1; dr <= 1; dr++) {
-            const nr = r + dr;
-            if (nr < 0 || nr >= rows) continue;
-            const kr = dr === 0 ? 2 : 1;
-            for (let dc = -1; dc <= 1; dc++) {
-              const nc = c + dc;
-              if (nc < 0 || nc >= cols) continue;
-              const kc = dc === 0 ? 2 : 1;
-              const w = kr * kc;
-              const q = nr * cols + nc;
-              ws += w;
-              sR += w * origR[q];
-              sG += w * origG[q];
-              sB += w * origB[q];
-            }
-          }
-          wSum[p] = ws;
-          blurOrigR[p] = sR / ws;
-          blurOrigG[p] = sG / ws;
-          blurOrigB[p] = sB / ws;
-        }
-      }
-
-      const order = new Int32Array(N);
-      for (let i = 0; i < N; i++) order[i] = i;
-      for (let i = N - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        const tmp = order[i];
-        order[i] = order[j];
-        order[j] = tmp;
-      }
-
-      const remaining = limits.slice();
-      const gridIdx = new Int16Array(N);
-      let overflowCount = 0;
-
-      for (let i = 0; i < N; i++) {
-        const p = order[i];
-        const target = { r: origR[p], g: origG[p], b: origB[p] };
-        let bestK = -1;
-        let bestDist = Infinity;
-
-        for (let k = 0; k < P; k++) {
-          if (remaining[k] <= 0) continue;
-          const d = colorDistanceChromaAware(target, palRgbs[k], 180);
-          if (d < bestDist) {
-            bestDist = d;
-            bestK = k;
-          }
-        }
-
-        if (bestK === -1) {
-          overflowCount++;
-          for (let k = 0; k < P; k++) {
-            if (limits[k] === 0) continue;
-            const d = colorDistanceChromaAware(target, palRgbs[k], 180);
-            if (d < bestDist) {
-              bestDist = d;
-              bestK = k;
-            }
-          }
-          if (bestK === -1) bestK = 0;
-        } else if (remaining[bestK] < Infinity) {
-          remaining[bestK]--;
-        }
-
-        gridIdx[p] = bestK;
-      }
-
-      const blurGridR = new Float32Array(N);
-      const blurGridG = new Float32Array(N);
-      const blurGridB = new Float32Array(N);
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const p = r * cols + c;
-          let sR = 0, sG = 0, sB = 0;
-          for (let dr = -1; dr <= 1; dr++) {
-            const nr = r + dr;
-            if (nr < 0 || nr >= rows) continue;
-            const kr = dr === 0 ? 2 : 1;
-            for (let dc = -1; dc <= 1; dc++) {
-              const nc = c + dc;
-              if (nc < 0 || nc >= cols) continue;
-              const kc = dc === 0 ? 2 : 1;
-              const w = kr * kc;
-              const k = gridIdx[nr * cols + nc];
-              sR += w * palR[k];
-              sG += w * palG[k];
-              sB += w * palB[k];
-            }
-          }
-          blurGridR[p] = sR / wSum[p];
-          blurGridG[p] = sG / wSum[p];
-          blurGridB[p] = sB / wSum[p];
-        }
-      }
-
-      // Peso equilibrado: impide mezclas absurdas (como rojo+verde para imitar gris)
-      // mientras mantiene suavizado 3x3 para evitar bloques uniformes.
-      const W_PIXEL = 0.55;
-
-      function calcBlurDelta(p, dR, dG, dB) {
-        const pr = (p / cols) | 0;
-        const pc = p % cols;
-        let delta = 0;
-        for (let dr = -1; dr <= 1; dr++) {
-          const qr = pr + dr;
-          if (qr < 0 || qr >= rows) continue;
-          const kr = dr === 0 ? 2 : 1;
-          for (let dc = -1; dc <= 1; dc++) {
-            const qc = pc + dc;
-            if (qc < 0 || qc >= cols) continue;
-            const kc = dc === 0 ? 2 : 1;
-            const q = qr * cols + qc;
-            const w = (kr * kc) / wSum[q];
-            const diffR = blurGridR[q] - blurOrigR[q];
-            const diffG = blurGridG[q] - blurOrigG[q];
-            const diffB = blurGridB[q] - blurOrigB[q];
-            delta += w * (
-              2 * dR * (2 * diffR + w * dR) +
-              4 * dG * (2 * diffG + w * dG) +
-              3 * dB * (2 * diffB + w * dB)
-            );
-          }
-        }
-        return delta;
-      }
-
-      function applyBlurDelta(p, dR, dG, dB) {
-        const pr = (p / cols) | 0;
-        const pc = p % cols;
-        for (let dr = -1; dr <= 1; dr++) {
-          const qr = pr + dr;
-          if (qr < 0 || qr >= rows) continue;
-          const kr = dr === 0 ? 2 : 1;
-          for (let dc = -1; dc <= 1; dc++) {
-            const qc = pc + dc;
-            if (qc < 0 || qc >= cols) continue;
-            const kc = dc === 0 ? 2 : 1;
-            const q = qr * cols + qc;
-            const w = (kr * kc) / wSum[q];
-            blurGridR[q] += w * dR;
-            blurGridG[q] += w * dG;
-            blurGridB[q] += w * dB;
-          }
-        }
-      }
-
-      function calcPixelDelta(p, oldK, newK) {
-        const oR = origR[p], oG = origG[p], oB = origB[p];
-        const dOldR = palR[oldK] - oR, dOldG = palG[oldK] - oG, dOldB = palB[oldK] - oB;
-        const dNewR = palR[newK] - oR, dNewG = palG[newK] - oG, dNewB = palB[newK] - oB;
-        return (
-          (2 * dNewR * dNewR + 4 * dNewG * dNewG + 3 * dNewB * dNewB) -
-          (2 * dOldR * dOldR + 4 * dOldG * dOldG + 3 * dOldB * dOldB)
-        );
-      }
-
-      function trySwap(p1, p2) {
-        const k1 = gridIdx[p1];
-        const k2 = gridIdx[p2];
-        if (k1 === k2) return;
-
-        const dR = palR[k2] - palR[k1];
-        const dG = palG[k2] - palG[k1];
-        const dB = palB[k2] - palB[k1];
-
-        const pixDelta = W_PIXEL * (calcPixelDelta(p1, k1, k2) + calcPixelDelta(p2, k2, k1));
-        const bDelta1 = calcBlurDelta(p1, dR, dG, dB);
-        applyBlurDelta(p1, dR, dG, dB);
-        const bDelta2 = calcBlurDelta(p2, -dR, -dG, -dB);
-
-        if (pixDelta + bDelta1 + bDelta2 < -1e-3) {
-          applyBlurDelta(p2, -dR, -dG, -dB);
-          gridIdx[p1] = k2;
-          gridIdx[p2] = k1;
-        } else {
-          applyBlurDelta(p1, -dR, -dG, -dB);
-        }
-      }
-
-      const canRecolor = overflowCount === 0;
-      const rounds = N <= 1600 ? 12 : (N <= 4000 ? 8 : 5);
-      const swapsPerRound = Math.min(24000, N * 6);
-
-      for (let round = 0; round < rounds; round++) {
-        if (canRecolor) {
-          for (let i = 0; i < N; i++) {
-            const p = order[i];
-            const oldK = gridIdx[p];
-            let bestNewK = -1;
-            let bestDelta = -1e-3;
-
-            for (let k = 0; k < P; k++) {
-              if (k === oldK || remaining[k] <= 0) continue;
-              const dR = palR[k] - palR[oldK];
-              const dG = palG[k] - palG[oldK];
-              const dB = palB[k] - palB[oldK];
-              const delta = W_PIXEL * calcPixelDelta(p, oldK, k) + calcBlurDelta(p, dR, dG, dB);
-              if (delta < bestDelta) {
-                bestDelta = delta;
-                bestNewK = k;
-              }
-            }
-
-            if (bestNewK !== -1) {
-              const dR = palR[bestNewK] - palR[oldK];
-              const dG = palG[bestNewK] - palG[oldK];
-              const dB = palB[bestNewK] - palB[oldK];
-              applyBlurDelta(p, dR, dG, dB);
-              gridIdx[p] = bestNewK;
-              if (remaining[oldK] < Infinity) remaining[oldK]++;
-              if (remaining[bestNewK] < Infinity) remaining[bestNewK]--;
-            }
-          }
-        }
-
-        for (let s = 0; s < swapsPerRound; s++) {
-          const p1 = Math.floor(rng() * N);
-          let p2;
-          if ((s & 1) === 0) {
-            const r1 = (p1 / cols) | 0;
-            const c1 = p1 % cols;
-            const nr = clamp(r1 + Math.floor(rng() * 7) - 3, 0, rows - 1);
-            const nc = clamp(c1 + Math.floor(rng() * 7) - 3, 0, cols - 1);
-            p2 = nr * cols + nc;
-          } else {
-            p2 = Math.floor(rng() * N);
-          }
-          if (p1 !== p2) trySwap(p1, p2);
-        }
-      }
-
-      const grid = Array.from({ length: rows }, (_, r) =>
-        Array.from({ length: cols }, (_, c) => palette[gridIdx[r * cols + c]].hex)
-      );
-
-      return { grid, overflowCount };
-    }
-
-    function solvePattern(flatBuffer, rawBuffer, cols, rows, requestedDither) {
-      const palRgbs = palette.map((c) => hexToRgb(c.hex));
-      const limits = palette.map((c) => {
-        const v = colorLimits[c.hex];
-        return (v !== undefined && v !== null && v !== "") ? Math.max(0, parseInt(v, 10) || 0) : Infinity;
-      });
-
-      const initial = runStandardDitherPass(flatBuffer, cols, rows, palRgbs, limits, requestedDither);
-      const anyExceeded = initial.counts.some((cnt, k) => cnt > limits[k]);
-
-      if (!anyExceeded) {
-        return { grid: initial.grid, overflowCount: 0, constrainedActive: false };
-      }
-
-      // Si el stock total ni siquiera llega al tamaño de la cuadrícula, avisamos y evitamos
-      // forzar colores ajenos al diseño (como rojo/naranja en una imagen azul).
-      const totalCapacity = limits.reduce((acc, l) => acc + l, 0);
-      if (totalCapacity < cols * rows) {
-        return {
-          grid: initial.grid,
-          overflowCount: (cols * rows) - totalCapacity,
-          constrainedActive: false,
-          insufficientTotal: true
-        };
-      }
-
-      const opt = solveConstrainedDither2D(rawBuffer, cols, rows, palRgbs, limits);
-      return {
-        grid: opt.grid,
-        overflowCount: opt.overflowCount,
-        constrainedActive: true,
-        insufficientTotal: false
-      };
-    }
-
-    // --- Generar y refrescar patrón ---
+    // --- Generar patron (algoritmo original directo) ---
     generateBtn.addEventListener("click", () => {
       if (!loadedImage) {
-        alert("Primero sube una imagen en el paso 1.");
+        alert("Primero sube o arrastra una imagen.");
         return;
       }
       generatePattern();
@@ -1989,37 +2123,83 @@
       const rawData = tempCtx.getImageData(0, 0, gridCols, gridRows).data;
       const ditherMode = ditheringSelect.value;
 
-      const rawBuffer = preprocessPixels(rawData, gridCols, gridRows, autoEnhance.checked, false);
-      const flatBuffer = (ditherMode === "none")
-        ? preprocessPixels(rawData, gridCols, gridRows, autoEnhance.checked, true)
-        : rawBuffer;
+      const buffer = preprocessPixels(
+        rawData,
+        gridCols,
+        gridRows,
+        autoEnhance.checked,
+        ditherMode === "none"
+      );
 
-      const solution = solvePattern(flatBuffer, rawBuffer, gridCols, gridRows, ditherMode);
-      patternData = solution.grid;
+      const palRgbs = palette.map((c) => hexToRgb(c.hex));
+      patternData = Array.from({ length: gridRows }, () => Array(gridCols));
 
-      if (solution.insufficientTotal) {
-        patternAlert.style.display = "block";
-        patternAlert.textContent = `⚠ Imposible respetar los límites: tu cuadrícula necesita ${gridCols * gridRows} fichas pero tu stock total suma ${gridCols * gridRows - solution.overflowCount}. Sube el stock o baja el tamaño (ej. 30×30 o 40×40).`;
-      } else if (solution.overflowCount > 0) {
-        patternAlert.style.display = "block";
-        patternAlert.textContent = `⚠ Tu stock limitado no alcanzó para cubrir toda la cuadrícula: faltaron ${solution.overflowCount} fichas.`;
-      } else if (solution.constrainedActive) {
-        patternAlert.style.display = "block";
-        patternAlert.textContent = `ℹ Límite de stock aplicado: se han mezclado los colores disponibles mediante dithering 2D para respetar tus límites.`;
+      const addError = (r, c, errR, errG, errB, weight) => {
+        if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+        const idx = (r * gridCols + c) * 3;
+        buffer[idx]     = clamp(buffer[idx]     + errR * weight, -255, 510);
+        buffer[idx + 1] = clamp(buffer[idx + 1] + errG * weight, -255, 510);
+        buffer[idx + 2] = clamp(buffer[idx + 2] + errB * weight, -255, 510);
+      };
+
+      if (ditherMode === "none") {
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const idx = (r * gridCols + c) * 3;
+            const k = findClosestPaletteColor(buffer[idx], buffer[idx + 1], buffer[idx + 2], palRgbs);
+            patternData[r][c] = palette[k].hex;
+          }
+        }
       } else {
-        patternAlert.style.display = "none";
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const idx = (r * gridCols + c) * 3;
+            const oldR = buffer[idx];
+            const oldG = buffer[idx + 1];
+            const oldB = buffer[idx + 2];
+
+            const k = findClosestPaletteColor(oldR, oldG, oldB, palRgbs);
+            const newRgb = palRgbs[k];
+            patternData[r][c] = palette[k].hex;
+
+            const errR = oldR - newRgb.r;
+            const errG = oldG - newRgb.g;
+            const errB = oldB - newRgb.b;
+
+            if (ditherMode === "floyd-steinberg") {
+              addError(r,     c + 1, errR, errG, errB, 7 / 16);
+              addError(r + 1, c - 1, errR, errG, errB, 3 / 16);
+              addError(r + 1, c,     errR, errG, errB, 5 / 16);
+              addError(r + 1, c + 1, errR, errG, errB, 1 / 16);
+            } else if (ditherMode === "sierra-lite") {
+              addError(r,     c + 1, errR, errG, errB, 2 / 4);
+              addError(r + 1, c - 1, errR, errG, errB, 1 / 4);
+              addError(r + 1, c,     errR, errG, errB, 1 / 4);
+            } else if (ditherMode === "burkes") {
+              addError(r,     c + 1, errR, errG, errB, 8 / 32);
+              addError(r,     c + 2, errR, errG, errB, 4 / 32);
+              addError(r + 1, c - 2, errR, errG, errB, 2 / 32);
+              addError(r + 1, c - 1, errR, errG, errB, 4 / 32);
+              addError(r + 1, c,     errR, errG, errB, 8 / 32);
+              addError(r + 1, c + 1, errR, errG, errB, 4 / 32);
+              addError(r + 1, c + 2, errR, errG, errB, 2 / 32);
+            }
+          }
+        }
       }
 
       placeholderMsg.style.display = "none";
       patternCanvas.style.display = "block";
       downloadBtn.disabled = false;
       refreshBtn.disabled = false;
+      zoomResetBtn.disabled = false;
 
       drawPatternCanvas();
+      applyCanvasZoom();
       updateLegend();
     }
 
-    // --- Dibujar cuadrícula final ---
+    // --- Dibujar cuadricula final ---
     function drawPatternCanvas() {
       const withGrid = showGrid.checked;
       const offset = withGrid ? MARGIN : 0;
@@ -2090,7 +2270,7 @@
       }
     }
 
-    // --- Conteo de fichas por color ---
+    // --- Conteo de fichas por color y seleccion de pincel desde las pastillas ---
     function updateLegend() {
       const counts = {};
       for (let r = 0; r < gridRows; r++) {
@@ -2100,27 +2280,62 @@
         }
       }
 
+      const allHexes = new Set(Object.keys(counts));
+      palette.forEach((c) => allHexes.add(c.hex));
+
+      if (!allHexes.has(activeBrushHex)) {
+        const sortedUsed = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        activeBrushHex = sortedUsed.length > 0 ? sortedUsed[0][0] : palette[0].hex;
+      }
+
+      const exceededList = [];
       legendDiv.innerHTML = "";
-      Object.entries(counts)
-        .sort((a, b) => b[1] - a[1])
-        .forEach(([hex, count]) => {
+
+      Array.from(allHexes)
+        .map((hex) => ({ hex, count: counts[hex] || 0 }))
+        .sort((a, b) => b.count - a.count)
+        .forEach(({ hex, count }) => {
           const limit = colorLimits[hex];
           const hasLimit = limit !== undefined && limit !== null && limit !== "";
-          const overLimit = hasLimit && count > parseInt(limit, 10);
+          const limitNum = hasLimit ? parseInt(limit, 10) : Infinity;
+          const overLimit = hasLimit && count > limitNum;
           const labelName = getColorDisplayName(hex);
 
+          if (overLimit) {
+            exceededList.push(`${labelName} (+${count - limitNum})`);
+          }
+
           const item = document.createElement("div");
-          item.className = "legend-item" + (overLimit ? " over-limit" : "");
+          item.className = "legend-item"
+            + (overLimit ? " over-limit" : "")
+            + (count === 0 ? " unused-color" : "")
+            + (hex === activeBrushHex ? " active-brush" : "");
+          item.title = `Pulsa para pintar con ${labelName} (${hex})`;
+
           const countText = hasLimit ? `${count} / ${limit}` : `${count}`;
           item.innerHTML = `
             <span class="legend-dot" style="background:${hex}"></span>
             <span>${labelName}: <strong>${countText}</strong> fichas</span>
           `;
+
+          item.addEventListener("click", () => {
+            activeBrushHex = hex;
+            updateLegend();
+            infoBar.textContent = `Pincel activo: ${labelName} (${hex}) \u2014 Haz clic en la cuadr\u00edcula para pintar.`;
+          });
+
           legendDiv.appendChild(item);
         });
+
+      if (exceededList.length > 0) {
+        patternAlert.style.display = "block";
+        patternAlert.textContent = `\u26A0 Superas tu stock de referencia en: ${exceededList.join(", ")}. Puedes ajustar los deslizadores de color o editar cuadros a mano.`;
+      } else {
+        patternAlert.style.display = "none";
+      }
     }
 
-    // --- Edición manual haciendo clic en el patrón ---
+    // --- Edicion manual haciendo clic en el patron ---
     function getCellFromMouse(e) {
       const rect = patternCanvas.getBoundingClientRect();
       const scaleX = patternCanvas.width / rect.width;
@@ -2144,9 +2359,10 @@
       if (cell) {
         const hex = patternData[cell.row][cell.col];
         const name = getColorDisplayName(hex);
-        infoBar.textContent = `Fila ${cell.row + 1}, Columna ${cell.col + 1} — ${name} (${hex})`;
+        const brushName = getColorDisplayName(activeBrushHex);
+        infoBar.textContent = `Fila ${cell.row + 1}, Columna ${cell.col + 1} \u2014 ${name} (${hex}) \u00b7 Pincel: ${brushName}`;
       } else {
-        infoBar.textContent = "Haz clic en un cuadro para pintarlo con la ficha seleccionada.";
+        infoBar.textContent = "Pulsa una pastilla de color abajo para elegir pincel y haz clic en el patr\u00f3n para pintar.";
       }
     });
 
@@ -2154,7 +2370,7 @@
       if (patternData.length === 0) return;
       const cell = getCellFromMouse(e);
       if (cell) {
-        patternData[cell.row][cell.col] = palette[activeBrushIndex].hex;
+        patternData[cell.row][cell.col] = activeBrushHex;
         drawPatternCanvas();
         updateLegend();
       }
@@ -2169,6 +2385,7 @@
     });
 
     // Inicializar al arrancar
+    syncSliderLabels();
     renderPalette();
     renderSavedPalettes();
   </script>

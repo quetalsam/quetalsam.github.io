@@ -1,0 +1,3675 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudio de Posterizado de Im&aacute;genes</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --card: #ffffff;
+      --text: #2c2a29;
+      --muted: #6e6a66;
+      --accent: #c85a32;
+      --accent-hover: #a84623;
+      --border: #e2ddd5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto 20px auto;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      max-width: 1280px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (min-width: 881px) {
+      .result-panel {
+        position: sticky;
+        top: 20px;
+      }
+    }
+
+    @media (max-width: 880px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-of-type {
+      margin-bottom: 16px;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 10px;
+    }
+
+    .section.collapsed .section-header {
+      margin-bottom: 0;
+    }
+
+    .section.collapsed .section-body {
+      display: none;
+    }
+
+    .section-header h2 {
+      font-size: 1rem;
+      margin: 0;
+      flex: 1;
+    }
+
+    .section-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .collapse-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      transition: transform 0.15s, background-color 0.12s;
+    }
+
+    .section-header:hover .collapse-chevron {
+      background: #f0ece4;
+      color: var(--text);
+    }
+
+    .section.collapsed .collapse-chevron {
+      transform: rotate(-90deg);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .left-drop-zone {
+      border: 2px dashed transparent;
+      border-radius: 10px;
+      padding: 4px;
+      margin: -4px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .left-drop-zone.drag-over {
+      border-color: var(--accent);
+      background: #fff6f2;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      font-size: 0.85rem;
+      padding: 8px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #faf9f7;
+      cursor: pointer;
+    }
+
+    .crop-wrapper {
+      margin-top: 10px;
+      display: none;
+      text-align: center;
+    }
+
+    canvas#cropCanvas {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #222;
+      touch-action: none;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .crop-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 8px;
+    }
+
+    .crop-info {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .btn-small {
+      background: #f0ece4;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-small:hover:not(:disabled) {
+      background: #e5dfd3;
+    }
+
+    .btn-small:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .select-group {
+      margin-top: 10px;
+    }
+
+    .select-group:first-child {
+      margin-top: 0;
+    }
+
+    /* Sliders de alta precision */
+    .sliders-box {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 10px;
+    }
+
+    .fine-slider {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fine-slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+    }
+
+    .slider-label {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .fine-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 3px;
+    }
+
+    .step-btn {
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover {
+      background: #e9e3d7;
+    }
+
+    .slider-val {
+      min-width: 38px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .fine-slider input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent);
+      height: 6px;
+    }
+
+    .sub-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .helper-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* Paleta personalizada */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 440px) {
+      .palette-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.12s;
+    }
+
+    .color-card:hover {
+      border-color: #cfc7ba;
+    }
+
+    .swatch-picker-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .swatch-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: -4px;
+      width: 34px;
+      height: 34px;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+
+    .color-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .color-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+      cursor: text;
+      border-radius: 4px;
+      padding: 1px 3px;
+      margin: -1px -3px;
+    }
+
+    .color-name:hover {
+      background: #ece7de;
+    }
+
+    .color-name-input {
+      width: 100% !important;
+      padding: 1px 4px !important;
+      font-size: 0.76rem !important;
+      font-weight: 600;
+      border: 1px solid var(--accent) !important;
+      border-radius: 4px !important;
+      outline: none;
+    }
+
+    .color-hex {
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 1px;
+    }
+
+    .icon-mini-btn {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .icon-mini-btn.del-btn:hover {
+      background: #fde2e2;
+      color: #b02a37;
+    }
+
+    .add-color-card {
+      position: relative;
+      justify-content: center;
+      border: 1px dashed #c8bfb0;
+      background: #fcfbf9;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .add-color-card:hover {
+      border-color: var(--accent);
+      background: #fff8f5;
+    }
+
+    .add-swatch-plus {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px dashed #a89f91;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .add-color-card:hover .add-swatch-plus {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .add-color-card input[type="color"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .saved-palettes-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .saved-palette-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 0;
+      border-bottom: 1px solid #ece7df;
+      font-size: 0.84rem;
+    }
+
+    .saved-palette-item:last-child {
+      border-bottom: none;
+    }
+
+    .badge-builtin {
+      display: inline-block;
+      font-size: 0.67rem;
+      background: #e9e3d7;
+      color: #4f4a44;
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 4px;
+      font-weight: 500;
+    }
+
+    .saved-palette-dots {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .mini-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.2);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #2c2a29;
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #44413f;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f3efe9;
+    }
+
+    .btn-outline.comparing {
+      background: #fff6f2;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-outline:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Resultado, Zoom y Drag & Drop */
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .zoom-btn {
+      background: transparent;
+      border: none;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .zoom-btn:hover:not(:disabled) {
+      background: #ece6dc;
+    }
+
+    .zoom-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .zoom-label-btn {
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      min-width: 58px;
+      font-weight: 500;
+    }
+
+    .canvas-container {
+      background: #faf9f7;
+      border: 2px dashed transparent;
+      box-shadow: inset 0 0 0 1px var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 64vh;
+      min-height: 360px;
+      overflow: hidden;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .canvas-container.zoomed {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow: auto;
+    }
+
+    .canvas-container.drag-over {
+      border-color: var(--accent);
+      background: #fff6f2;
+      box-shadow: none;
+    }
+
+    canvas#resultCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      margin: auto;
+      flex-shrink: 0;
+      object-fit: contain;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      background: #fff;
+    }
+
+    .placeholder-msg {
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+      pointer-events: none;
+      padding: 20px;
+    }
+
+    .info-bar-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    .info-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Tarjetas estilo Pantone */
+    .legend {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+      gap: 10px;
+    }
+
+    .pantone-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pantone-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      border-color: #bfb6a8;
+    }
+
+    .pantone-card.editing {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .pantone-swatch {
+      position: relative;
+      height: 54px;
+      width: 100%;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .pantone-orig-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      border-radius: 12px;
+      padding: 2px 6px 2px 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .pantone-orig-badge:hover {
+      background: #ffffff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pantone-orig-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .pantone-body {
+      padding: 7px 8px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pantone-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pantone-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .pantone-hex {
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .pantone-pct {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Popover Editor de Color Pantone */
+    .color-editor-popover {
+      position: fixed;
+      z-index: 1000;
+      width: 280px;
+      background: #ffffff;
+      border: 1px solid #d4cdc2;
+      border-radius: 12px;
+      padding: 13px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      display: none;
+    }
+
+    .color-editor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .color-editor-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .popover-close-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: #f3efe8;
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .popover-close-btn:hover {
+      background: #e5dfd3;
+    }
+
+    .editor-swatches-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 10px;
+    }
+
+    .editor-orig-box {
+      width: 58px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 3px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .editor-orig-box span {
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text);
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .editor-native-picker {
+      position: relative;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+
+    .editor-native-picker span {
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .editor-native-picker input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      opacity: 0;
+      cursor: pointer;
+      border: none;
+    }
+
+    .editor-hex-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .editor-hex-row input[type="text"] {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      padding: 5px 8px;
+      text-transform: uppercase;
+    }
+
+    .editor-hsl-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+
+    .editor-hsl-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 34px;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+    }
+
+    .editor-hsl-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .editor-hsl-val {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .editor-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>&#127912; Estudio de Posterizado de Im&aacute;genes</h1>
+    <p>Sube o arrastra una foto, rec&oacute;rtala y explora paletas pict&oacute;ricas, filtros halftone, suavizado y contornos.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Panel de Controles -->
+    <aside class="panel">
+      <!-- 1. Imagen y Recorte -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>1. Imagen y recorte</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div id="leftDropZone" class="left-drop-zone">
+            <input type="file" id="imageInput" accept="image/*" />
+            <div id="cropWrapper" class="crop-wrapper">
+              <canvas id="cropCanvas"></canvas>
+              <div class="crop-toolbar">
+                <span class="crop-info">Arrastra las esquinas o suelta otra imagen aqu&iacute;.</span>
+                <button type="button" class="btn-small" id="resetCropBtn" style="white-space: nowrap;">
+                  Imagen completa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Modo de Posterizado y Paleta -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>2. Posterizado y paleta</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="select-group">
+            <label for="modeSelect">M&eacute;todo de reducci&oacute;n de color</label>
+            <select id="modeSelect">
+              <option value="levels" selected>Niveles por canal (RGB cl&aacute;sico)</option>
+              <option value="auto-palette">Paleta autom&aacute;tica (colores dominantes)</option>
+              <option value="custom-palette">Paleta pict&oacute;rica / personalizada</option>
+            </select>
+          </div>
+
+          <!-- Subpanel: Niveles RGB -->
+          <div id="levelsBox" class="sub-box">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Niveles por canal</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="levelsSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valLevels">4</span>
+                    <button type="button" class="step-btn" data-step-target="levelsSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="levelsSlider" min="2" max="16" step="1" value="4" data-default="4" />
+              </div>
+            </div>
+            <p class="helper-text">
+              Divide cada canal en escalones uniformes. Valores bajos (2&ndash;5) crean bloques gr&aacute;ficos muy marcados.
+            </p>
+          </div>
+
+          <!-- Subpanel: Paleta Automatica -->
+          <div id="autoPaletteBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">N.&ordm; de colores</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valAutoColors">8</span>
+                    <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="autoColorsSlider" min="2" max="24" step="1" value="8" data-default="8" />
+              </div>
+            </div>
+            <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="helper-text" style="margin-top: 0;">Extrae los tonos clave de la imagen.</span>
+              <button type="button" class="btn-small" id="promoteAutoBtn" disabled style="white-space: nowrap;">
+                Editar paleta
+              </button>
+            </div>
+          </div>
+
+          <!-- Subpanel: Paleta Personalizada -->
+          <div id="customPaletteBox" class="sub-box" style="display: none;">
+            <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
+              Pulsa el cuadro para cambiar un tono o el nombre para editarlo. Usa <strong>+</strong> para a&ntilde;adir otro.
+            </p>
+            <div id="paletteList" class="palette-grid"></div>
+
+            <div class="saved-palettes-box">
+              <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas pict&oacute;ricas y guardadas</label>
+              <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                <input type="text" id="paletteNameInput" placeholder="Guardar paleta actual..." />
+                <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
+                  Guardar
+                </button>
+              </div>
+              <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Suavizado, Filtros y Contornos -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>3. Filtros, suavizado y contornos</h2>
+          <div class="section-header-right">
+            <button type="button" class="btn-small" id="resetSmoothBtn">Restablecer</button>
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="select-group">
+            <label for="filterSelect">Filtros y tramas</label>
+            <select id="filterSelect">
+              <option value="none" selected>Ninguno (regiones planas)</option>
+              <option value="halftone-dots">Halftone: Puntos (Pop Art)</option>
+              <option value="halftone-lines">Halftone: L&iacute;neas (grabado)</option>
+              <option value="bayer">Trama Bayer 4&times;4 (retro)</option>
+              <option value="floyd-steinberg">Difuminado Floyd-Steinberg</option>
+              <option value="atkinson">Difuminado Atkinson (alto contraste)</option>
+            </select>
+          </div>
+
+          <div id="halftoneSizeBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Tama&ntilde;o de celda halftone</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="halftoneSizeSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valHalftoneSize">9 px</span>
+                    <button type="button" class="step-btn" data-step-target="halftoneSizeSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="halftoneSizeSlider" min="4" max="24" step="1" value="9" data-default="9" />
+              </div>
+            </div>
+          </div>
+
+          <div class="sliders-box">
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Suavizado previo</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="preBlurSlider" data-delta="-0.5">&minus;</button>
+                  <span class="slider-val" id="valPreBlur">1.5</span>
+                  <button type="button" class="step-btn" data-step-target="preBlurSlider" data-delta="0.5">+</button>
+                </div>
+              </div>
+              <input type="range" id="preBlurSlider" min="0" max="10" step="0.5" value="1.5" data-default="1.5" />
+            </div>
+
+            <div class="fine-slider" id="despeckleGroup">
+              <div class="fine-slider-head">
+                <span class="slider-label">Limpiar bordes (despeckle)</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="despeckleSlider" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valDespeckle">1</span>
+                  <button type="button" class="step-btn" data-step-target="despeckleSlider" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="despeckleSlider" min="0" max="3" step="1" value="1" data-default="1" />
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-top: 12px;">
+            <input type="checkbox" id="edgeOutlineCheck" />
+            Trazar contornos oscuros (estilo c&oacute;mic)
+          </label>
+
+          <div id="edgeControlsBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Sensibilidad de borde</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeSensitivitySlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valEdgeSensitivity">65</span>
+                    <button type="button" class="step-btn" data-step-target="edgeSensitivitySlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeSensitivitySlider" min="10" max="100" step="1" value="65" data-default="65" />
+              </div>
+
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Grosor de l&iacute;nea</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeThicknessSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valEdgeThickness">2 px</span>
+                    <button type="button" class="step-btn" data-step-target="edgeThicknessSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeThicknessSlider" min="1" max="5" step="1" value="2" data-default="2" />
+              </div>
+
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Opacidad de tinta</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeStrengthSlider" data-delta="-5">&minus;</button>
+                    <span class="slider-val" id="valEdgeStrength">90%</span>
+                    <button type="button" class="step-btn" data-step-target="edgeStrengthSlider" data-delta="5">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeStrengthSlider" min="10" max="100" step="5" value="90" data-default="90" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Ajuste Manual de Color -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>4. Ajuste previo de color</h2>
+          <div class="section-header-right">
+            <button type="button" class="btn-small" id="resetAdjustBtn">Restablecer</button>
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <label class="checkbox-row" style="margin-top: 0; margin-bottom: 10px;">
+            <input type="checkbox" id="autoEnhance" />
+            Realce autom&aacute;tico de contraste
+          </label>
+          <div class="sliders-box" style="margin-top: 0;">
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Brillo</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjBrightness" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valBrightness">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjBrightness" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjBrightness" min="-100" max="100" step="1" value="0" data-default="0" />
+            </div>
+
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Contraste</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjContrast" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valContrast">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjContrast" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjContrast" min="-60" max="100" step="1" value="0" data-default="0" />
+            </div>
+
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Saturaci&oacute;n</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjSaturation" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valSaturation">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjSaturation" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjSaturation" min="-100" max="150" step="1" value="0" data-default="0" />
+            </div>
+          </div>
+          <p class="helper-text">Consejo: haz doble clic en cualquier deslizador para volver a su valor base.</p>
+        </div>
+      </div>
+
+      <!-- 5. Resolucion de salida -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>5. Resoluci&oacute;n de salida</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="select-group">
+            <label for="resolutionSelect">Tama&ntilde;o m&aacute;ximo del lado mayor</label>
+            <select id="resolutionSelect">
+              <option value="800">800 px (muy r&aacute;pido)</option>
+              <option value="1200" selected>1200 px (equilibrado)</option>
+              <option value="1920">1920 px (alta definici&oacute;n)</option>
+              <option value="0">Original del recorte</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="generateBtn">
+        &#10024; Aplicar Posterizado
+      </button>
+    </aside>
+
+    <!-- Panel de Resultado -->
+    <section class="panel result-panel">
+      <div class="canvas-header">
+        <div>
+          <h2 style="font-size: 1.1rem;">Resultado</h2>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-outline" id="compareBtn" disabled title="Mant&eacute;n pulsado para ver la imagen original recortada">
+            &#128065; Ver original
+          </button>
+          <div class="zoom-controls" title="Zoom de la vista previa (tambi&eacute;n Ctrl + rueda)">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" disabled title="Alejar">&minus;</button>
+            <button type="button" class="zoom-btn zoom-label-btn" id="zoomResetBtn" disabled title="Restablecer zoom al 100%">100%</button>
+            <button type="button" class="zoom-btn" id="zoomInBtn" disabled title="Acercar">+</button>
+          </div>
+          <button type="button" class="btn-outline" id="refreshBtn" disabled title="Volver a procesar la imagen">
+            &#128260; Refrescar
+          </button>
+          <button type="button" class="btn-secondary" id="downloadBtn" disabled>
+            &#11015; Descargar PNG
+          </button>
+        </div>
+      </div>
+
+      <div id="canvasContainer" class="canvas-container">
+        <p id="placeholderMsg" class="placeholder-msg">
+          Arrastra una imagen aqu&iacute; o s&uacute;bela en el paso 1 para comenzar a posterizar.
+        </p>
+        <canvas id="resultCanvas" style="display: none;"></canvas>
+      </div>
+
+      <div class="info-bar-row">
+        <div id="infoBar" class="info-bar">
+          Sube una imagen y pulsa en cualquier ficha Pantone inferior para editar su color.
+        </div>
+        <button type="button" class="btn-small" id="resetAllOverridesBtn" style="display: none;">
+          &#8634; Restablecer todos los colores
+        </button>
+      </div>
+
+      <div id="legend" class="legend"></div>
+    </section>
+  </main>
+
+  <!-- Popover Editor de Color para las tarjetas Pantone -->
+  <div id="colorEditorPopover" class="color-editor-popover" role="dialog" aria-label="Editor de color">
+    <div class="color-editor-head">
+      <span id="editorTitle" class="color-editor-title">Editar color</span>
+      <button type="button" id="editorCloseBtn" class="popover-close-btn" title="Cerrar">&times;</button>
+    </div>
+
+    <div class="editor-swatches-row">
+      <div id="editorOrigBox" class="editor-orig-box" title="Pulsa para restaurar el color original">
+        <span>Original</span>
+      </div>
+      <label id="editorNativeLabel" class="editor-native-picker" title="Pulsa para abrir el selector completo del sistema">
+        <span>Elegir color</span>
+        <input type="color" id="editorNativeInput" />
+      </label>
+    </div>
+
+    <div class="editor-hex-row">
+      <input type="text" id="editorHexInput" maxlength="7" placeholder="#000000" />
+      <button type="button" id="editorCopyHexBtn" class="btn-small" style="white-space: nowrap;">Copiar</button>
+    </div>
+
+    <div class="editor-hsl-sliders">
+      <div class="editor-hsl-row">
+        <span>Matiz</span>
+        <input type="range" id="editorHueSlider" min="0" max="360" step="1" value="0" />
+        <span id="editorHueVal" class="editor-hsl-val">0&deg;</span>
+      </div>
+      <div class="editor-hsl-row">
+        <span>Satur.</span>
+        <input type="range" id="editorSatSlider" min="0" max="100" step="1" value="0" />
+        <span id="editorSatVal" class="editor-hsl-val">0%</span>
+      </div>
+      <div class="editor-hsl-row">
+        <span>Luz</span>
+        <input type="range" id="editorLigSlider" min="0" max="100" step="1" value="0" />
+        <span id="editorLigVal" class="editor-hsl-val">0%</span>
+      </div>
+    </div>
+
+    <div class="editor-footer">
+      <button type="button" id="editorResetBtn" class="btn-small" style="width: 100%; justify-content: center;">
+        &#8634; Restablecer color original
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ICONOS Y PALETAS PICTORICAS / PLUS-PLUS / ARTISTICAS
+    // =========================================================================
+    const SVG_TRASH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+    const BUILTIN_PALETTES = [
+      {
+        name: "Paleta de Zorn (4 pigmentos)",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Negro Marfil",   hex: "#1C1B1A" },
+          { name: "Bermell\u00f3n", hex: "#C23B2B" },
+          { name: "Ocre Amarillo",  hex: "#D49B35" },
+          { name: "Blanco Plomo",   hex: "#F4EFE4" }
+        ]
+      },
+      {
+        name: "Paleta Reducida (\u00d3leo cl\u00e1sico)",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Negro Marfil",   hex: "#1A1918" },
+          { name: "Sombra Tostada", hex: "#5C3A21" },
+          { name: "Rojo Cadmio",    hex: "#C83E2B" },
+          { name: "Ocre Amarillo",  hex: "#D69F3A" },
+          { name: "Azul Ultramar",  hex: "#25437A" },
+          { name: "Blanco Titanio", hex: "#F5F2EB" }
+        ]
+      },
+      {
+        name: "Van Gogh (Noche y Girasoles)",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Azul Prusia",    hex: "#15294A" },
+          { name: "Azul Cobalto",   hex: "#2D5DA1" },
+          { name: "Verde Veron\u00e9s", hex: "#4E8B63" },
+          { name: "Ocre Dorado",    hex: "#D18A27" },
+          { name: "Amarillo Cromo", hex: "#F2C12E" },
+          { name: "Crema Luz",      hex: "#F4EFE0" }
+        ]
+      },
+      {
+        name: "Impresionismo (Monet)",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Violeta Sombra", hex: "#3C315B" },
+          { name: "Azul Cer\u00faleo", hex: "#4D8CC4" },
+          { name: "Verde Esmeralda",hex: "#5AA88E" },
+          { name: "Rosa Coral",     hex: "#E68A8C" },
+          { name: "Amarillo N\u00e1poles", hex: "#F5D77F" },
+          { name: "Blanco Luz",     hex: "#F8F6EE" }
+        ]
+      },
+      {
+        name: "Goya / Claroscuro",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Negro Carb\u00f3n", hex: "#121010" },
+          { name: "Sombra Natural", hex: "#473629" },
+          { name: "Tierra Roja",    hex: "#8E3B2E" },
+          { name: "Ocre P\u00e1lido", hex: "#C9A46B" },
+          { name: "Albayalde",      hex: "#EDE5D5" }
+        ]
+      },
+      {
+        name: "Fauvismo (Matisse)",
+        badge: "Pict\u00f3rica",
+        colors: [
+          { name: "Azul \u00cdndigo", hex: "#1D2B64" },
+          { name: "Bermell\u00f3n Vivo", hex: "#E03C31" },
+          { name: "Naranja Cadmio", hex: "#F27D24" },
+          { name: "Verde \u00c1cido", hex: "#63B346" },
+          { name: "Amarillo Lim\u00f3n", hex: "#F7E23B" },
+          { name: "Marfil",         hex: "#FAF3E0" }
+        ]
+      },
+      {
+        name: "Plus-Plus Basic (10 colores)",
+        badge: "Plus-Plus",
+        colors: [
+          { name: "Negro",       hex: "#000000" },
+          { name: "Blanco",      hex: "#FFFFFF" },
+          { name: "Rojo",        hex: "#FF0000" },
+          { name: "Amarillo",    hex: "#FFFF00" },
+          { name: "Verde",       hex: "#008000" },
+          { name: "Azul",        hex: "#0000FF" },
+          { name: "Morado",      hex: "#800080" },
+          { name: "Gris",        hex: "#808080" },
+          { name: "Marr\u00f3n", hex: "#A52A2A" },
+          { name: "Naranja",     hex: "#FF8C00" }
+        ]
+      },
+      {
+        name: "Pop Art Cl\u00e1sico",
+        badge: "Gr\u00e1fica",
+        colors: [
+          { name: "Negro Tinta",    hex: "#141414" },
+          { name: "Rojo Pop",       hex: "#E63946" },
+          { name: "Amarillo Sol",   hex: "#FFB703" },
+          { name: "Cian Imprenta",  hex: "#00B4D8" },
+          { name: "Crema Papel",    hex: "#F7F3E3" }
+        ]
+      },
+      {
+        name: "Sepia Vintage",
+        badge: "Gr\u00e1fica",
+        colors: [
+          { name: "Caf\u00e9 Oscuro", hex: "#2B1D14" },
+          { name: "Madera",         hex: "#6B4423" },
+          { name: "Ocre Tostado",   hex: "#B5835A" },
+          { name: "Arena",          hex: "#E5CFAF" },
+          { name: "Papel Antiguo",  hex: "#FAF2E6" }
+        ]
+      },
+      {
+        name: "Blanco y Negro (4 tonos)",
+        badge: "Gr\u00e1fica",
+        colors: [
+          { name: "Negro Carb\u00f3n", hex: "#111111" },
+          { name: "Gris Pizarra",   hex: "#555555" },
+          { name: "Gris Plata",     hex: "#AAAAAA" },
+          { name: "Blanco Puro",    hex: "#F7F7F7" }
+        ]
+      }
+    ];
+
+    const NAMED_COLORS = [
+      ["Negro Carb\u00f3n", 18, 17, 17],
+      ["Negro Marfil", 34, 32, 30],
+      ["Gris Antracita", 62, 64, 68],
+      ["Gris Pizarra", 98, 104, 110],
+      ["Gris Medio", 136, 136, 136],
+      ["Gris Perla", 184, 184, 180],
+      ["Humo Claro", 222, 222, 218],
+      ["Blanco Titanio", 248, 247, 244],
+      ["Marfil C\u00e1lido", 244, 236, 218],
+      ["Crema", 242, 226, 194],
+      ["Sombra Natural", 68, 52, 38],
+      ["Sombra Tostada", 98, 62, 38],
+      ["Siena Tostada", 142, 74, 46],
+      ["Terracota", 188, 92, 58],
+      ["Ocre Amarillo", 206, 152, 52],
+      ["Ocre Dorado", 218, 172, 68],
+      ["Arena", 216, 194, 154],
+      ["Melocot\u00f3n", 238, 182, 140],
+      ["Granate", 104, 24, 34],
+      ["Carmes\u00ed", 168, 32, 48],
+      ["Bermell\u00f3n", 206, 58, 42],
+      ["Rojo Cadmio", 224, 64, 48],
+      ["Coral", 232, 112, 98],
+      ["Salm\u00f3n", 238, 146, 126],
+      ["Rosa Palo", 220, 168, 172],
+      ["Magenta", 212, 44, 128],
+      ["Naranja Cadmio", 236, 118, 34],
+      ["Mandarina", 244, 148, 48],
+      ["\u00c1mbar", 234, 178, 44],
+      ["Amarillo Lim\u00f3n", 244, 226, 62],
+      ["Amarillo N\u00e1poles", 244, 216, 132],
+      ["Verde Oliva", 104, 114, 52],
+      ["Verde Musgo", 68, 102, 58],
+      ["Verde Pino", 32, 76, 56],
+      ["Verde Esmeralda", 48, 148, 106],
+      ["Verde Veron\u00e9s", 78, 164, 118],
+      ["Verde Menta", 148, 214, 178],
+      ["Turquesa", 44, 172, 174],
+      ["Cian", 32, 178, 218],
+      ["Azul Cer\u00faleo", 74, 144, 202],
+      ["Azul Cielo", 144, 194, 232],
+      ["Azul Cobalto", 42, 86, 166],
+      ["Azul Ultramar", 38, 62, 134],
+      ["Azul Prusia", 22, 42, 78],
+      ["\u00cdndigo", 54, 44, 106],
+      ["Violeta", 108, 62, 148],
+      ["Lavanda", 172, 152, 208],
+      ["P\u00farpura", 136, 42, 118]
+    ];
+
+    const BAYER_4X4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+
+    const ZOOM_STEPS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+    const STORAGE_ACTIVE_PALETTE = "posterStudio_activePalette_v2";
+    const STORAGE_SAVED_PALETTES = "posterStudio_savedPalettes_v2";
+
+    // --- Estado ---
+    let palette = loadActivePalette();
+    let savedPalettes = loadSavedPalettes();
+    let lastAutoPalette = [];
+    let loadedImage = null;
+    let cropRect = { x: 0, y: 0, w: 0, h: 0 };
+    let cropDragState = null;
+    let zoomFactor = 1;
+    let rafPending = false;
+    let hasResult = false;
+    let posterImageData = null;
+    let originalCropImageData = null;
+
+    // Estado de reemplazo de colores en tarjetas Pantone
+    let colorOverrides = new Map(); // origHex -> newHex
+    let lastRenderState = null;
+    let activeEditorOrigHex = null;
+    let lastProcessMs = 0;
+
+    // --- DOM ---
+    const leftDropZone = document.getElementById("leftDropZone");
+    const imageInput = document.getElementById("imageInput");
+    const cropWrapper = document.getElementById("cropWrapper");
+    const cropCanvas = document.getElementById("cropCanvas");
+    const cropCtx = cropCanvas.getContext("2d");
+    const resetCropBtn = document.getElementById("resetCropBtn");
+
+    const modeSelect = document.getElementById("modeSelect");
+    const levelsBox = document.getElementById("levelsBox");
+    const autoPaletteBox = document.getElementById("autoPaletteBox");
+    const customPaletteBox = document.getElementById("customPaletteBox");
+    const levelsSlider = document.getElementById("levelsSlider");
+    const valLevels = document.getElementById("valLevels");
+    const autoColorsSlider = document.getElementById("autoColorsSlider");
+    const valAutoColors = document.getElementById("valAutoColors");
+    const promoteAutoBtn = document.getElementById("promoteAutoBtn");
+
+    const paletteList = document.getElementById("paletteList");
+    const paletteNameInput = document.getElementById("paletteNameInput");
+    const savePaletteBtn = document.getElementById("savePaletteBtn");
+    const savedPalettesList = document.getElementById("savedPalettesList");
+
+    const filterSelect = document.getElementById("filterSelect");
+    const halftoneSizeBox = document.getElementById("halftoneSizeBox");
+    const halftoneSizeSlider = document.getElementById("halftoneSizeSlider");
+    const valHalftoneSize = document.getElementById("valHalftoneSize");
+    const preBlurSlider = document.getElementById("preBlurSlider");
+    const valPreBlur = document.getElementById("valPreBlur");
+    const despeckleSlider = document.getElementById("despeckleSlider");
+    const valDespeckle = document.getElementById("valDespeckle");
+    const despeckleGroup = document.getElementById("despeckleGroup");
+
+    const edgeOutlineCheck = document.getElementById("edgeOutlineCheck");
+    const edgeControlsBox = document.getElementById("edgeControlsBox");
+    const edgeSensitivitySlider = document.getElementById("edgeSensitivitySlider");
+    const valEdgeSensitivity = document.getElementById("valEdgeSensitivity");
+    const edgeThicknessSlider = document.getElementById("edgeThicknessSlider");
+    const valEdgeThickness = document.getElementById("valEdgeThickness");
+    const edgeStrengthSlider = document.getElementById("edgeStrengthSlider");
+    const valEdgeStrength = document.getElementById("valEdgeStrength");
+    const resetSmoothBtn = document.getElementById("resetSmoothBtn");
+
+    const autoEnhance = document.getElementById("autoEnhance");
+    const adjBrightness = document.getElementById("adjBrightness");
+    const adjContrast = document.getElementById("adjContrast");
+    const adjSaturation = document.getElementById("adjSaturation");
+    const valBrightness = document.getElementById("valBrightness");
+    const valContrast = document.getElementById("valContrast");
+    const valSaturation = document.getElementById("valSaturation");
+    const resetAdjustBtn = document.getElementById("resetAdjustBtn");
+
+    const resolutionSelect = document.getElementById("resolutionSelect");
+    const generateBtn = document.getElementById("generateBtn");
+    const compareBtn = document.getElementById("compareBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomResetBtn = document.getElementById("zoomResetBtn");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const canvasContainer = document.getElementById("canvasContainer");
+    const resultCanvas = document.getElementById("resultCanvas");
+    const ctx = resultCanvas.getContext("2d");
+    const placeholderMsg = document.getElementById("placeholderMsg");
+    const infoBar = document.getElementById("infoBar");
+    const resetAllOverridesBtn = document.getElementById("resetAllOverridesBtn");
+    const legendDiv = document.getElementById("legend");
+
+    // Popover Editor Pantone
+    const colorEditorPopover = document.getElementById("colorEditorPopover");
+    const editorTitle = document.getElementById("editorTitle");
+    const editorCloseBtn = document.getElementById("editorCloseBtn");
+    const editorOrigBox = document.getElementById("editorOrigBox");
+    const editorNativeLabel = document.getElementById("editorNativeLabel");
+    const editorNativeInput = document.getElementById("editorNativeInput");
+    const editorHexInput = document.getElementById("editorHexInput");
+    const editorCopyHexBtn = document.getElementById("editorCopyHexBtn");
+    const editorHueSlider = document.getElementById("editorHueSlider");
+    const editorSatSlider = document.getElementById("editorSatSlider");
+    const editorLigSlider = document.getElementById("editorLigSlider");
+    const editorHueVal = document.getElementById("editorHueVal");
+    const editorSatVal = document.getElementById("editorSatVal");
+    const editorLigVal = document.getElementById("editorLigVal");
+    const editorResetBtn = document.getElementById("editorResetBtn");
+
+    // --- Secciones plegables ---
+    document.querySelectorAll("[data-collapse]").forEach((headerEl) => {
+      headerEl.addEventListener("click", () => {
+        const section = headerEl.closest(".section");
+        if (section) section.classList.toggle("collapsed");
+      });
+    });
+
+    // --- Steppers +/- y doble clic ---
+    document.querySelectorAll(".step-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const slider = document.getElementById(btn.dataset.stepTarget);
+        if (!slider) return;
+        const delta = parseFloat(btn.dataset.delta);
+        const min = parseFloat(slider.min);
+        const max = parseFloat(slider.max);
+        const current = parseFloat(slider.value);
+        const next = Math.max(min, Math.min(max, Math.round((current + delta) * 100) / 100));
+        if (next !== current) {
+          slider.value = next;
+          scheduleLiveUpdate();
+        }
+      });
+    });
+
+    document.querySelectorAll('.fine-slider input[type="range"]').forEach((slider) => {
+      slider.addEventListener("dblclick", () => {
+        if (slider.dataset.default !== undefined) {
+          slider.value = slider.dataset.default;
+          scheduleLiveUpdate();
+        }
+      });
+    });
+
+    resetSmoothBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      filterSelect.value = "none";
+      halftoneSizeSlider.value = 9;
+      preBlurSlider.value = 1.5;
+      despeckleSlider.value = 1;
+      edgeOutlineCheck.checked = false;
+      edgeSensitivitySlider.value = 65;
+      edgeThicknessSlider.value = 2;
+      edgeStrengthSlider.value = 90;
+      updateFilterVisibility();
+      edgeControlsBox.style.display = "none";
+      syncSliderLabels();
+      if (loadedImage) renderPosterized();
+    });
+
+    resetAdjustBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      autoEnhance.checked = false;
+      adjBrightness.value = 0;
+      adjContrast.value = 0;
+      adjSaturation.value = 0;
+      syncSliderLabels();
+      if (loadedImage) renderPosterized();
+    });
+
+    // --- Utilidades de color, HSL y nombre Pantone ---
+    function clamp(val, min = 0, max = 255) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function normalizeHex(hex) {
+      return String(hex || "#000000").trim().toUpperCase();
+    }
+
+    function isValidHex(hex) {
+      return /^#[0-9A-F]{6}$/i.test(hex);
+    }
+
+    function rgbToHex(r, g, b) {
+      const toHex = (n) => clamp(Math.round(n)).toString(16).padStart(2, "0").toUpperCase();
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6;
+      }
+      return {
+        h: Math.round(h * 360),
+        s: Math.round(s * 100),
+        l: Math.round(l * 100)
+      };
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      s = clamp(s, 0, 100) / 100;
+      l = clamp(l, 0, 100) / 100;
+
+      if (s === 0) {
+        const v = Math.round(l * 255);
+        return { r: v, g: v, b: v };
+      }
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      return {
+        r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+        g: Math.round(hue2rgb(p, q, h) * 255),
+        b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+      };
+    }
+
+    function getPantoneColorName(hex) {
+      const target = normalizeHex(hex);
+      if (modeSelect.value === "custom-palette") {
+        const match = palette.find((c) => c.hex === target);
+        if (match && match.name && match.name !== target) return match.name;
+      }
+
+      const { r, g, b } = hexToRgb(target);
+      let bestName = target;
+      let minDist = Infinity;
+      for (let i = 0; i < NAMED_COLORS.length; i++) {
+        const nc = NAMED_COLORS[i];
+        const dr = r - nc[1];
+        const dg = g - nc[2];
+        const db = b - nc[3];
+        const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+        if (d < minDist) {
+          minDist = d;
+          bestName = nc[0];
+        }
+      }
+      return bestName;
+    }
+
+    function normalizeColorList(list) {
+      return list.map((item) => {
+        if (typeof item === "string") {
+          const hex = normalizeHex(item);
+          return { name: hex, hex };
+        }
+        const hex = normalizeHex(item.hex);
+        return { name: item.name || hex, hex };
+      });
+    }
+
+    // --- Persistencia ---
+    function loadActivePalette() {
+      try {
+        const raw = localStorage.getItem(STORAGE_ACTIVE_PALETTE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length >= 2) {
+            return normalizeColorList(parsed);
+          }
+        }
+      } catch (e) {}
+      return normalizeColorList(BUILTIN_PALETTES[0].colors);
+    }
+
+    function saveActivePalette() {
+      try {
+        localStorage.setItem(STORAGE_ACTIVE_PALETTE, JSON.stringify(palette));
+      } catch (e) {}
+    }
+
+    function loadSavedPalettes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVED_PALETTES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function persistSavedPalettes() {
+      try {
+        localStorage.setItem(STORAGE_SAVED_PALETTES, JSON.stringify(savedPalettes));
+      } catch (e) {}
+    }
+
+    // --- Visibilidad de controles ---
+    function updateModeVisibility() {
+      const mode = modeSelect.value;
+      levelsBox.style.display = mode === "levels" ? "block" : "none";
+      autoPaletteBox.style.display = mode === "auto-palette" ? "block" : "none";
+      customPaletteBox.style.display = mode === "custom-palette" ? "block" : "none";
+    }
+
+    function updateFilterVisibility() {
+      const f = filterSelect.value;
+      const isHalftone = f === "halftone-dots" || f === "halftone-lines";
+      halftoneSizeBox.style.display = isHalftone ? "block" : "none";
+      despeckleGroup.style.opacity = f === "none" ? "1" : "0.45";
+    }
+
+    modeSelect.addEventListener("change", () => {
+      colorOverrides.clear();
+      closeColorEditor();
+      updateModeVisibility();
+      if (loadedImage) renderPosterized();
+    });
+
+    filterSelect.addEventListener("change", () => {
+      updateFilterVisibility();
+      if (loadedImage) renderPosterized();
+    });
+
+    edgeOutlineCheck.addEventListener("change", () => {
+      edgeControlsBox.style.display = edgeOutlineCheck.checked ? "block" : "none";
+      if (loadedImage) {
+        if (lastRenderState) applyOverridesAndRedraw();
+        else renderPosterized();
+      }
+    });
+
+    // --- Carga de imagen y Drag & Drop ---
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        alert("Por favor, selecciona un archivo de imagen v\u00e1lido.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          colorOverrides.clear();
+          closeColorEditor();
+          cropRect = { x: 0, y: 0, w: img.width, h: img.height };
+          cropWrapper.style.display = "block";
+          setupCropCanvas();
+          renderPosterized();
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) loadImageFile(file);
+    });
+
+    function attachDropZone(el) {
+      let dragDepth = 0;
+      el.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth++;
+        el.classList.add("drag-over");
+      });
+      el.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      el.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) el.classList.remove("drag-over");
+      });
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = 0;
+        el.classList.remove("drag-over");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadImageFile(file);
+      });
+    }
+
+    attachDropZone(canvasContainer);
+    attachDropZone(leftDropZone);
+
+    // --- Recorte interactivo ---
+    function setupCropCanvas() {
+      if (!loadedImage) return;
+      const maxW = 340;
+      const maxH = 220;
+      const ratio = Math.min(maxW / loadedImage.width, maxH / loadedImage.height, 1);
+      cropCanvas.width = Math.max(120, Math.round(loadedImage.width * ratio));
+      cropCanvas.height = Math.max(80, Math.round(loadedImage.height * ratio));
+      drawCropCanvas();
+    }
+
+    function drawCropCanvas() {
+      if (!loadedImage) return;
+      const scale = cropCanvas.width / loadedImage.width;
+      const cx = cropRect.x * scale;
+      const cy = cropRect.y * scale;
+      const cw = cropRect.w * scale;
+      const ch = cropRect.h * scale;
+
+      cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+      cropCtx.save();
+      cropCtx.beginPath();
+      cropCtx.rect(cx, cy, cw, ch);
+      cropCtx.clip();
+      cropCtx.drawImage(loadedImage, 0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.restore();
+
+      cropCtx.strokeStyle = "#ffffff";
+      cropCtx.lineWidth = 2;
+      cropCtx.strokeRect(cx, cy, cw, ch);
+
+      cropCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      cropCtx.lineWidth = 1;
+      for (let i = 1; i <= 2; i++) {
+        cropCtx.beginPath();
+        cropCtx.moveTo(cx + (cw * i) / 3, cy);
+        cropCtx.lineTo(cx + (cw * i) / 3, cy + ch);
+        cropCtx.stroke();
+
+        cropCtx.beginPath();
+        cropCtx.moveTo(cx, cy + (ch * i) / 3);
+        cropCtx.lineTo(cx + cw, cy + (ch * i) / 3);
+        cropCtx.stroke();
+      }
+
+      const handles = getCropHandles(cx, cy, cw, ch);
+      for (const h of handles) {
+        cropCtx.fillStyle = "#ffffff";
+        cropCtx.strokeStyle = "#2c2a29";
+        cropCtx.lineWidth = 1.5;
+        cropCtx.fillRect(h.x - 4, h.y - 4, 8, 8);
+        cropCtx.strokeRect(h.x - 4, h.y - 4, 8, 8);
+      }
+    }
+
+    function getCropHandles(cx, cy, cw, ch) {
+      return [
+        { name: "nw", x: cx, y: cy, cursor: "nwse-resize" },
+        { name: "n",  x: cx + cw / 2, y: cy, cursor: "ns-resize" },
+        { name: "ne", x: cx + cw, y: cy, cursor: "nesw-resize" },
+        { name: "e",  x: cx + cw, y: cy + ch / 2, cursor: "ew-resize" },
+        { name: "se", x: cx + cw, y: cy + ch, cursor: "nwse-resize" },
+        { name: "s",  x: cx + cw / 2, y: cy + ch, cursor: "ns-resize" },
+        { name: "sw", x: cx, y: cy + ch, cursor: "nesw-resize" },
+        { name: "w",  x: cx, y: cy + ch / 2, cursor: "ew-resize" }
+      ];
+    }
+
+    function getCropPointerPos(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const canvasX = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+      const canvasY = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+      return { canvasX, canvasY };
+    }
+
+    function hitTestCrop(canvasX, canvasY) {
+      const scale = cropCanvas.width / loadedImage.width;
+      const cx = cropRect.x * scale;
+      const cy = cropRect.y * scale;
+      const cw = cropRect.w * scale;
+      const ch = cropRect.h * scale;
+
+      const handles = getCropHandles(cx, cy, cw, ch);
+      for (const h of handles) {
+        if (Math.abs(canvasX - h.x) <= 9 && Math.abs(canvasY - h.y) <= 9) {
+          return { mode: h.name, cursor: h.cursor };
+        }
+      }
+
+      const isFullImage =
+        cropRect.w >= loadedImage.width * 0.98 &&
+        cropRect.h >= loadedImage.height * 0.98;
+
+      if (
+        !isFullImage &&
+        canvasX >= cx &&
+        canvasX <= cx + cw &&
+        canvasY >= cy &&
+        canvasY <= cy + ch
+      ) {
+        return { mode: "move", cursor: "move" };
+      }
+
+      return { mode: "new", cursor: "crosshair" };
+    }
+
+    cropCanvas.addEventListener("pointerdown", (e) => {
+      if (!loadedImage) return;
+      cropCanvas.setPointerCapture(e.pointerId);
+      const { canvasX, canvasY } = getCropPointerPos(e);
+      const scale = cropCanvas.width / loadedImage.width;
+      const imgX = clamp(canvasX / scale, 0, loadedImage.width);
+      const imgY = clamp(canvasY / scale, 0, loadedImage.height);
+      const hit = hitTestCrop(canvasX, canvasY);
+
+      cropDragState = {
+        mode: hit.mode,
+        startImgX: imgX,
+        startImgY: imgY,
+        origRect: { ...cropRect }
+      };
+    });
+
+    cropCanvas.addEventListener("pointermove", (e) => {
+      if (!loadedImage) return;
+      const { canvasX, canvasY } = getCropPointerPos(e);
+
+      if (!cropDragState) {
+        const hit = hitTestCrop(canvasX, canvasY);
+        cropCanvas.style.cursor = hit.cursor;
+        return;
+      }
+
+      const scale = cropCanvas.width / loadedImage.width;
+      const curX = clamp(canvasX / scale, 0, loadedImage.width);
+      const curY = clamp(canvasY / scale, 0, loadedImage.height);
+      const { mode, startImgX, startImgY, origRect } = cropDragState;
+      const minSize = Math.max(12, Math.min(loadedImage.width, loadedImage.height) * 0.05);
+
+      if (mode === "new") {
+        cropRect = {
+          x: Math.min(startImgX, curX),
+          y: Math.min(startImgY, curY),
+          w: Math.abs(curX - startImgX),
+          h: Math.abs(curY - startImgY)
+        };
+      } else if (mode === "move") {
+        const dx = curX - startImgX;
+        const dy = curY - startImgY;
+        cropRect = {
+          x: clamp(origRect.x + dx, 0, loadedImage.width - origRect.w),
+          y: clamp(origRect.y + dy, 0, loadedImage.height - origRect.h),
+          w: origRect.w,
+          h: origRect.h
+        };
+      } else {
+        let left = origRect.x;
+        let top = origRect.y;
+        let right = origRect.x + origRect.w;
+        let bottom = origRect.y + origRect.h;
+
+        if (mode.includes("w")) left = Math.min(curX, right - minSize);
+        if (mode.includes("e")) right = Math.max(curX, left + minSize);
+        if (mode.includes("n")) top = Math.min(curY, bottom - minSize);
+        if (mode.includes("s")) bottom = Math.max(curY, top + minSize);
+
+        cropRect = {
+          x: clamp(left, 0, loadedImage.width - minSize),
+          y: clamp(top, 0, loadedImage.height - minSize),
+          w: clamp(right - left, minSize, loadedImage.width),
+          h: clamp(bottom - top, minSize, loadedImage.height)
+        };
+      }
+
+      drawCropCanvas();
+    });
+
+    function finishCropDrag() {
+      if (!cropDragState) return;
+      if (cropDragState.mode === "new" && (cropRect.w < 12 || cropRect.h < 12)) {
+        cropRect = { ...cropDragState.origRect };
+        drawCropCanvas();
+      } else {
+        renderPosterized();
+      }
+      cropDragState = null;
+    }
+
+    cropCanvas.addEventListener("pointerup", finishCropDrag);
+    cropCanvas.addEventListener("pointercancel", finishCropDrag);
+
+    resetCropBtn.addEventListener("click", () => {
+      if (!loadedImage) return;
+      cropRect = { x: 0, y: 0, w: loadedImage.width, h: loadedImage.height };
+      drawCropCanvas();
+      renderPosterized();
+    });
+
+    // --- Paleta personalizada ---
+    function renderPalette() {
+      paletteList.innerHTML = "";
+
+      palette.forEach((colorObj, index) => {
+        const card = document.createElement("div");
+        card.className = "color-card";
+
+        const swatchWrap = document.createElement("label");
+        swatchWrap.className = "swatch-picker-wrap";
+        swatchWrap.style.backgroundColor = colorObj.hex;
+        swatchWrap.title = `Cambiar tono de ${colorObj.name} (${colorObj.hex})`;
+
+        const colorInput = document.createElement("input");
+        colorInput.type = "color";
+        colorInput.value = colorObj.hex.toLowerCase();
+        swatchWrap.appendChild(colorInput);
+
+        const meta = document.createElement("div");
+        meta.className = "color-meta";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "color-name";
+        nameEl.textContent = colorObj.name;
+        nameEl.title = "Pulsa el nombre para cambiarlo";
+
+        const hexEl = document.createElement("div");
+        hexEl.className = "color-hex";
+        hexEl.textContent = colorObj.hex;
+
+        let editingName = false;
+        nameEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (editingName) return;
+          editingName = true;
+
+          const nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.className = "color-name-input";
+          nameInput.value = palette[index].name;
+          nameEl.replaceWith(nameInput);
+          nameInput.focus();
+          nameInput.select();
+
+          const finishEdit = (save) => {
+            if (!editingName) return;
+            editingName = false;
+            if (save) {
+              const trimmed = nameInput.value.trim();
+              palette[index].name = trimmed || palette[index].hex;
+              saveActivePalette();
+              if (hasResult && modeSelect.value === "custom-palette") renderPosterized();
+            }
+            nameEl.textContent = palette[index].name;
+            nameInput.replaceWith(nameEl);
+          };
+
+          nameInput.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); finishEdit(true); }
+            else if (ev.key === "Escape") { ev.preventDefault(); finishEdit(false); }
+          });
+          nameInput.addEventListener("blur", () => finishEdit(true));
+        });
+
+        meta.appendChild(nameEl);
+        meta.appendChild(hexEl);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "icon-mini-btn del-btn";
+        removeBtn.innerHTML = SVG_TRASH;
+        removeBtn.title = "Eliminar color";
+
+        let editRaf = false;
+        colorInput.addEventListener("input", () => {
+          const oldHex = palette[index].hex;
+          const oldName = palette[index].name;
+          const newHex = normalizeHex(colorInput.value);
+          const newName = oldName === oldHex ? newHex : oldName;
+
+          palette[index] = { name: newName, hex: newHex };
+          swatchWrap.style.backgroundColor = newHex;
+          nameEl.textContent = newName;
+          hexEl.textContent = newHex;
+          saveActivePalette();
+
+          if (loadedImage && modeSelect.value === "custom-palette" && !editRaf) {
+            editRaf = true;
+            requestAnimationFrame(() => {
+              editRaf = false;
+              renderPosterized();
+            });
+          }
+        });
+
+        removeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (palette.length <= 2) {
+            alert("Necesitas al menos 2 colores en la paleta.");
+            return;
+          }
+          palette.splice(index, 1);
+          saveActivePalette();
+          renderPalette();
+          if (loadedImage && modeSelect.value === "custom-palette") renderPosterized();
+        });
+
+        card.appendChild(swatchWrap);
+        card.appendChild(meta);
+        card.appendChild(removeBtn);
+        paletteList.appendChild(card);
+      });
+
+      const addCard = document.createElement("label");
+      addCard.className = "color-card add-color-card";
+      addCard.title = "A\u00f1adir un color nuevo";
+
+      const plusBox = document.createElement("div");
+      plusBox.className = "add-swatch-plus";
+      plusBox.textContent = "+";
+
+      const addText = document.createElement("div");
+      addText.className = "color-name";
+      addText.style.color = "var(--muted)";
+      addText.style.cursor = "pointer";
+      addText.textContent = "A\u00f1adir color";
+
+      const addInput = document.createElement("input");
+      addInput.type = "color";
+      addInput.value = "#e07a5f";
+      addInput.addEventListener("change", () => {
+        const newHex = normalizeHex(addInput.value);
+        if (palette.some((c) => c.hex === newHex)) {
+          alert(`El color ${newHex} ya est\u00e1 en la paleta.`);
+          return;
+        }
+        palette.push({ name: newHex, hex: newHex });
+        saveActivePalette();
+        renderPalette();
+        if (loadedImage && modeSelect.value === "custom-palette") renderPosterized();
+      });
+
+      addCard.appendChild(plusBox);
+      addCard.appendChild(addText);
+      addCard.appendChild(addInput);
+      paletteList.appendChild(addCard);
+    }
+
+    function createSavedPaletteRow(item, isBuiltin, localIdx) {
+      const row = document.createElement("div");
+      row.className = "saved-palette-item";
+
+      const left = document.createElement("div");
+      left.style.overflow = "hidden";
+
+      const nameEl = document.createElement("div");
+      nameEl.style.fontWeight = "600";
+      nameEl.style.color = "var(--text)";
+      nameEl.textContent = item.name;
+      if (isBuiltin) {
+        const badge = document.createElement("span");
+        badge.className = "badge-builtin";
+        badge.textContent = item.badge || "Preset";
+        nameEl.appendChild(badge);
+      }
+
+      const dots = document.createElement("div");
+      dots.className = "saved-palette-dots";
+      const normalized = normalizeColorList(item.colors);
+      normalized.slice(0, 10).forEach((c) => {
+        const d = document.createElement("span");
+        d.className = "mini-dot";
+        d.style.backgroundColor = c.hex;
+        dots.appendChild(d);
+      });
+
+      left.appendChild(nameEl);
+      left.appendChild(dots);
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "4px";
+
+      const loadBtn = document.createElement("button");
+      loadBtn.className = "btn-small";
+      loadBtn.textContent = "Usar";
+      loadBtn.addEventListener("click", () => {
+        colorOverrides.clear();
+        closeColorEditor();
+        palette = normalizeColorList(item.colors);
+        saveActivePalette();
+        renderPalette();
+        if (loadedImage) renderPosterized();
+      });
+      actions.appendChild(loadBtn);
+
+      if (!isBuiltin) {
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-small";
+        delBtn.innerHTML = SVG_TRASH;
+        delBtn.title = "Borrar esta paleta";
+        delBtn.addEventListener("click", () => {
+          savedPalettes.splice(localIdx, 1);
+          persistSavedPalettes();
+          renderSavedPalettes();
+        });
+        actions.appendChild(delBtn);
+      }
+
+      row.appendChild(left);
+      row.appendChild(actions);
+      return row;
+    }
+
+    function renderSavedPalettes() {
+      savedPalettesList.innerHTML = "";
+      BUILTIN_PALETTES.forEach((bp) => {
+        savedPalettesList.appendChild(createSavedPaletteRow(bp, true, -1));
+      });
+      savedPalettes.forEach((sp, idx) => {
+        savedPalettesList.appendChild(createSavedPaletteRow(sp, false, idx));
+      });
+    }
+
+    savePaletteBtn.addEventListener("click", () => {
+      const name = paletteNameInput.value.trim();
+      if (!name) {
+        alert("Escribe un nombre para guardar esta paleta.");
+        return;
+      }
+      const existing = savedPalettes.findIndex(
+        (p) => p.name.toLowerCase() === name.toLowerCase()
+      );
+      if (existing >= 0) {
+        savedPalettes[existing].colors = palette.map((c) => ({ ...c }));
+      } else {
+        savedPalettes.push({ name, colors: palette.map((c) => ({ ...c })) });
+      }
+      paletteNameInput.value = "";
+      persistSavedPalettes();
+      renderSavedPalettes();
+    });
+
+    promoteAutoBtn.addEventListener("click", () => {
+      if (lastAutoPalette.length < 2) return;
+      palette = lastAutoPalette.map((c) => {
+        const origHex = rgbToHex(c.r, c.g, c.b);
+        const finalHex = colorOverrides.get(origHex) || origHex;
+        return { name: getPantoneColorName(finalHex), hex: finalHex };
+      });
+      colorOverrides.clear();
+      closeColorEditor();
+      saveActivePalette();
+      renderPalette();
+      modeSelect.value = "custom-palette";
+      updateModeVisibility();
+      if (loadedImage) renderPosterized();
+    });
+
+    // =========================================================================
+    // MOTOR DE PROCESADO DE IMAGEN
+    // =========================================================================
+
+    function applyColorAdjustments(srcData, width, height) {
+      const count = width * height;
+      const out = new Float32Array(count * 3);
+
+      const enhance = autoEnhance.checked;
+      const bright = parseInt(adjBrightness.value, 10) || 0;
+      const contr = parseInt(adjContrast.value, 10) || 0;
+      const sat = parseInt(adjSaturation.value, 10) || 0;
+
+      let minL = 255;
+      let maxL = 0;
+      if (enhance) {
+        for (let i = 0; i < count; i++) {
+          const lum = 0.299 * srcData[i * 4] + 0.587 * srcData[i * 4 + 1] + 0.114 * srcData[i * 4 + 2];
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+        }
+      }
+      const range = Math.max(1, maxL - minL);
+
+      const userContrast = Math.pow((100 + contr) / 100, 1.3) * (enhance ? 1.12 : 1.0);
+      const userSaturation = Math.max(0, (100 + sat) / 100) * (enhance ? 1.15 : 1.0);
+
+      for (let i = 0; i < count; i++) {
+        let r = srcData[i * 4];
+        let g = srcData[i * 4 + 1];
+        let b = srcData[i * 4 + 2];
+
+        if (enhance && range < 245 && range > 15) {
+          r = ((r - minL) / range) * 255;
+          g = ((g - minL) / range) * 255;
+          b = ((b - minL) / range) * 255;
+        }
+
+        r += bright * 1.35;
+        g += bright * 1.35;
+        b += bright * 1.35;
+
+        r = (r - 128) * userContrast + 128;
+        g = (g - 128) * userContrast + 128;
+        b = (b - 128) * userContrast + 128;
+
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gray + (r - gray) * userSaturation;
+        g = gray + (g - gray) * userSaturation;
+        b = gray + (b - gray) * userSaturation;
+
+        out[i * 3]     = clamp(r);
+        out[i * 3 + 1] = clamp(g);
+        out[i * 3 + 2] = clamp(b);
+      }
+
+      return out;
+    }
+
+    function boxBlurPass(src, dst, width, height, radius) {
+      const temp = new Float32Array(src.length);
+      const windowSize = radius * 2 + 1;
+
+      for (let y = 0; y < height; y++) {
+        const rowOff = y * width * 3;
+        let sumR = 0, sumG = 0, sumB = 0;
+
+        for (let k = -radius; k <= radius; k++) {
+          const x = clamp(k, 0, width - 1);
+          const idx = rowOff + x * 3;
+          sumR += src[idx];
+          sumG += src[idx + 1];
+          sumB += src[idx + 2];
+        }
+
+        for (let x = 0; x < width; x++) {
+          const outIdx = rowOff + x * 3;
+          temp[outIdx]     = sumR / windowSize;
+          temp[outIdx + 1] = sumG / windowSize;
+          temp[outIdx + 2] = sumB / windowSize;
+
+          const xAdd = clamp(x + radius + 1, 0, width - 1);
+          const xRem = clamp(x - radius, 0, width - 1);
+          const iAdd = rowOff + xAdd * 3;
+          const iRem = rowOff + xRem * 3;
+          sumR += src[iAdd] - src[iRem];
+          sumG += src[iAdd + 1] - src[iRem + 1];
+          sumB += src[iAdd + 2] - src[iRem + 2];
+        }
+      }
+
+      for (let x = 0; x < width; x++) {
+        let sumR = 0, sumG = 0, sumB = 0;
+        for (let k = -radius; k <= radius; k++) {
+          const y = clamp(k, 0, height - 1);
+          const idx = (y * width + x) * 3;
+          sumR += temp[idx];
+          sumG += temp[idx + 1];
+          sumB += temp[idx + 2];
+        }
+
+        for (let y = 0; y < height; y++) {
+          const outIdx = (y * width + x) * 3;
+          dst[outIdx]     = sumR / windowSize;
+          dst[outIdx + 1] = sumG / windowSize;
+          dst[outIdx + 2] = sumB / windowSize;
+
+          const yAdd = clamp(y + radius + 1, 0, height - 1);
+          const yRem = clamp(y - radius, 0, height - 1);
+          const iAdd = (yAdd * width + x) * 3;
+          const iRem = (yRem * width + x) * 3;
+          sumR += temp[iAdd] - temp[iRem];
+          sumG += temp[iAdd + 1] - temp[iRem + 1];
+          sumB += temp[iAdd + 2] - temp[iRem + 2];
+        }
+      }
+    }
+
+    function applyPreBlur(buf, width, height, amount) {
+      if (amount <= 0) return buf;
+      const dst = new Float32Array(buf.length);
+      if (amount < 1) {
+        boxBlurPass(buf, dst, width, height, 1);
+        for (let i = 0; i < buf.length; i++) {
+          dst[i] = buf[i] * (1 - amount) + dst[i] * amount;
+        }
+        return dst;
+      }
+
+      const radius = Math.max(1, Math.round(amount * 0.9));
+      const tmp = new Float32Array(buf.length);
+      boxBlurPass(buf, tmp, width, height, radius);
+      boxBlurPass(tmp, dst, width, height, Math.max(1, Math.floor(radius * 0.7)));
+      return dst;
+    }
+
+    function extractAutoPalette(buf, width, height, k) {
+      const total = width * height;
+      const maxSamples = 3500;
+      const step = Math.max(1, Math.floor(total / maxSamples));
+      const samples = [];
+
+      for (let i = 0; i < total; i += step) {
+        const idx = i * 3;
+        samples.push(buf[idx], buf[idx + 1], buf[idx + 2]);
+      }
+
+      const n = samples.length / 3;
+      if (n <= k) {
+        const res = [];
+        for (let i = 0; i < n; i++) {
+          res.push({ r: samples[i * 3], g: samples[i * 3 + 1], b: samples[i * 3 + 2] });
+        }
+        return res;
+      }
+
+      let avgR = 0, avgG = 0, avgB = 0;
+      for (let i = 0; i < n; i++) {
+        avgR += samples[i * 3];
+        avgG += samples[i * 3 + 1];
+        avgB += samples[i * 3 + 2];
+      }
+      avgR /= n; avgG /= n; avgB /= n;
+
+      let firstIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < n; i++) {
+        const dr = samples[i * 3] - avgR;
+        const dg = samples[i * 3 + 1] - avgG;
+        const db = samples[i * 3 + 2] - avgB;
+        const d = dr * dr + dg * dg + db * db;
+        if (d < bestDist) { bestDist = d; firstIdx = i; }
+      }
+
+      const centroids = [
+        { r: samples[firstIdx * 3], g: samples[firstIdx * 3 + 1], b: samples[firstIdx * 3 + 2] }
+      ];
+      const minDists = new Float32Array(n).fill(Infinity);
+
+      for (let c = 1; c < k; c++) {
+        const last = centroids[c - 1];
+        let farthestIdx = 0;
+        let maxD = -1;
+        for (let i = 0; i < n; i++) {
+          const dr = samples[i * 3] - last.r;
+          const dg = samples[i * 3 + 1] - last.g;
+          const db = samples[i * 3 + 2] - last.b;
+          const d = dr * dr + dg * dg + db * db;
+          if (d < minDists[i]) minDists[i] = d;
+          if (minDists[i] > maxD) {
+            maxD = minDists[i];
+            farthestIdx = i;
+          }
+        }
+        centroids.push({
+          r: samples[farthestIdx * 3],
+          g: samples[farthestIdx * 3 + 1],
+          b: samples[farthestIdx * 3 + 2]
+        });
+      }
+
+      const sumR = new Float64Array(k);
+      const sumG = new Float64Array(k);
+      const sumB = new Float64Array(k);
+      const counts = new Int32Array(k);
+
+      for (let iter = 0; iter < 8; iter++) {
+        sumR.fill(0); sumG.fill(0); sumB.fill(0); counts.fill(0);
+
+        for (let i = 0; i < n; i++) {
+          const sr = samples[i * 3];
+          const sg = samples[i * 3 + 1];
+          const sb = samples[i * 3 + 2];
+          let bestC = 0;
+          let minD = Infinity;
+
+          for (let c = 0; c < k; c++) {
+            const dr = sr - centroids[c].r;
+            const dg = sg - centroids[c].g;
+            const db = sb - centroids[c].b;
+            const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+            if (d < minD) { minD = d; bestC = c; }
+          }
+          sumR[bestC] += sr;
+          sumG[bestC] += sg;
+          sumB[bestC] += sb;
+          counts[bestC]++;
+        }
+
+        for (let c = 0; c < k; c++) {
+          if (counts[c] > 0) {
+            centroids[c].r = Math.round(sumR[c] / counts[c]);
+            centroids[c].g = Math.round(sumG[c] / counts[c]);
+            centroids[c].b = Math.round(sumB[c] / counts[c]);
+          }
+        }
+      }
+
+      return centroids;
+    }
+
+    function findClosestPaletteColor(r, g, b, palRgbs) {
+      let minDist = Infinity;
+      let closestIdx = 0;
+      for (let k = 0; k < palRgbs.length; k++) {
+        const c = palRgbs[k];
+        const rmean = clamp((r + c.r) * 0.5);
+        const dr = r - c.r;
+        const dg = g - c.g;
+        const db = b - c.b;
+        const dist = (2 + rmean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rmean) / 256) * db * db;
+        if (dist < minDist) {
+          minDist = dist;
+          closestIdx = k;
+        }
+      }
+      return closestIdx;
+    }
+
+    function despeckleIndexed(indices, width, height, passes) {
+      if (passes <= 0) return indices;
+      let current = indices;
+      let next = new Uint16Array(indices.length);
+
+      for (let p = 0; p < passes; p++) {
+        for (let y = 0; y < height; y++) {
+          const y0 = y > 0 ? y - 1 : 0;
+          const y2 = y < height - 1 ? y + 1 : height - 1;
+
+          for (let x = 0; x < width; x++) {
+            const x0 = x > 0 ? x - 1 : 0;
+            const x2 = x < width - 1 ? x + 1 : width - 1;
+            const pos = y * width + x;
+
+            const vals = [
+              current[y0 * width + x0], current[y0 * width + x], current[y0 * width + x2],
+              current[y * width + x0],  current[pos],             current[y * width + x2],
+              current[y2 * width + x0], current[y2 * width + x], current[y2 * width + x2]
+            ];
+
+            let bestVal = vals[4];
+            let bestCount = 0;
+            for (let i = 0; i < 9; i++) {
+              const v = vals[i];
+              let cnt = 0;
+              for (let j = 0; j < 9; j++) {
+                if (vals[j] === v) cnt++;
+              }
+              if (cnt > bestCount) {
+                bestCount = cnt;
+                bestVal = v;
+              }
+            }
+            next[pos] = bestCount >= 5 ? bestVal : vals[4];
+          }
+        }
+        const swap = current;
+        current = next;
+        next = swap;
+      }
+      return current;
+    }
+
+    function despeckleRgbBuffer(rgba, width, height, passes) {
+      if (passes <= 0) return;
+      const copy = new Uint8ClampedArray(rgba.length);
+      const keys = new Uint32Array(9);
+
+      for (let p = 0; p < passes; p++) {
+        copy.set(rgba);
+        for (let y = 0; y < height; y++) {
+          const y0 = y > 0 ? y - 1 : 0;
+          const y2 = y < height - 1 ? y + 1 : height - 1;
+
+          for (let x = 0; x < width; x++) {
+            const x0 = x > 0 ? x - 1 : 0;
+            const x2 = x < width - 1 ? x + 1 : width - 1;
+
+            const coords = [
+              y0 * width + x0, y0 * width + x, y0 * width + x2,
+              y * width + x0,  y * width + x,  y * width + x2,
+              y2 * width + x0, y2 * width + x, y2 * width + x2
+            ];
+
+            for (let i = 0; i < 9; i++) {
+              const idx = coords[i] * 4;
+              keys[i] = (copy[idx] << 16) | (copy[idx + 1] << 8) | copy[idx + 2];
+            }
+
+            const centerKey = keys[4];
+            let bestKey = centerKey;
+            let bestCount = 0;
+            for (let i = 0; i < 9; i++) {
+              const k = keys[i];
+              let cnt = 0;
+              for (let j = 0; j < 9; j++) {
+                if (keys[j] === k) cnt++;
+              }
+              if (cnt > bestCount) {
+                bestCount = cnt;
+                bestKey = k;
+              }
+            }
+
+            if (bestCount >= 5 && bestKey !== centerKey) {
+              const outIdx = (y * width + x) * 4;
+              rgba[outIdx]     = (bestKey >> 16) & 255;
+              rgba[outIdx + 1] = (bestKey >> 8) & 255;
+              rgba[outIdx + 2] = bestKey & 255;
+            }
+          }
+        }
+      }
+    }
+
+    function renderHalftone(buf, width, height, outRgba, colorCounts, quantizeFn, mode, cellSize, overridesMap) {
+      const angle = (35 * Math.PI) / 180;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const halfCell = cellSize * 0.5;
+
+      const basePaperHex = "#FAF7F0";
+      const paperOverrideHex = overridesMap && overridesMap.get(basePaperHex);
+      const paperRgb = paperOverrideHex ? hexToRgb(paperOverrideHex) : { r: 250, g: 247, b: 240 };
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const u = x * cosA + y * sinA;
+          const v = -x * sinA + y * cosA;
+
+          const cu = (Math.floor(u / cellSize) + 0.5) * cellSize;
+          const cv = (Math.floor(v / cellSize) + 0.5) * cellSize;
+
+          const sx = clamp(Math.round(cu * cosA - cv * sinA), 0, width - 1);
+          const sy = clamp(Math.round(cu * sinA + cv * cosA), 0, height - 1);
+          const sIdx = (sy * width + sx) * 3;
+
+          const sr = buf[sIdx], sg = buf[sIdx + 1], sb = buf[sIdx + 2];
+          const q = quantizeFn(sr, sg, sb);
+          const origDotHex = rgbToHex(q.r, q.g, q.b);
+          const dotOverrideHex = overridesMap && overridesMap.get(origDotHex);
+          const dotRgb = dotOverrideHex ? hexToRgb(dotOverrideHex) : q;
+
+          const lum = (0.299 * sr + 0.587 * sg + 0.114 * sb) / 255;
+          const darkness = clamp(1 - lum, 0, 1);
+
+          let cov = 0;
+          if (mode === "halftone-dots") {
+            const dist = Math.hypot(u - cu, v - cv) / halfCell;
+            const radius = Math.sqrt(darkness) * 1.18;
+            cov = clamp((radius - dist) * halfCell + 0.5, 0, 1);
+          } else {
+            const dist = Math.abs(v - cv) / halfCell;
+            const halfWidth = darkness * 1.04;
+            cov = clamp((halfWidth - dist) * halfCell + 0.5, 0, 1);
+          }
+
+          const outIdx = (y * width + x) * 4;
+          outRgba[outIdx]     = Math.round(paperRgb.r * (1 - cov) + dotRgb.r * cov);
+          outRgba[outIdx + 1] = Math.round(paperRgb.g * (1 - cov) + dotRgb.g * cov);
+          outRgba[outIdx + 2] = Math.round(paperRgb.b * (1 - cov) + dotRgb.b * cov);
+          outRgba[outIdx + 3] = 255;
+
+          const chosenOrigHex = cov >= 0.5 ? origDotHex : basePaperHex;
+          colorCounts.set(chosenOrigHex, (colorCounts.get(chosenOrigHex) || 0) + 1);
+        }
+      }
+    }
+
+    function applyEdgeOutlines(rgba, rawAdjustedBuf, width, height, sensitivity, thickness, strengthPct) {
+      const cleanBuf = new Float32Array(rawAdjustedBuf.length);
+      boxBlurPass(rawAdjustedBuf, cleanBuf, width, height, 1);
+
+      const threshold = 10 + (100 - sensitivity) * 0.72;
+      const rawEdges = new Float32Array(width * height);
+
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          let maxMag = 0;
+          for (let ch = 0; ch < 3; ch++) {
+            const i00 = cleanBuf[((y - 1) * width + (x - 1)) * 3 + ch];
+            const i01 = cleanBuf[((y - 1) * width + x) * 3 + ch];
+            const i02 = cleanBuf[((y - 1) * width + (x + 1)) * 3 + ch];
+            const i10 = cleanBuf[(y * width + (x - 1)) * 3 + ch];
+            const i12 = cleanBuf[(y * width + (x + 1)) * 3 + ch];
+            const i20 = cleanBuf[((y + 1) * width + (x - 1)) * 3 + ch];
+            const i21 = cleanBuf[((y + 1) * width + x) * 3 + ch];
+            const i22 = cleanBuf[((y + 1) * width + (x + 1)) * 3 + ch];
+
+            const gx = -i00 + i02 - 2 * i10 + 2 * i12 - i20 + i22;
+            const gy = -i00 - 2 * i01 - i02 + i20 + 2 * i21 + i22;
+            const mag = Math.sqrt(gx * gx + gy * gy) * 0.25;
+            if (mag > maxMag) maxMag = mag;
+          }
+
+          if (maxMag > threshold) {
+            rawEdges[y * width + x] = clamp((maxMag - threshold) / 16, 0, 1);
+          }
+        }
+      }
+
+      const rad = Math.max(0, thickness - 1);
+      let finalEdges = rawEdges;
+      if (rad > 0) {
+        finalEdges = new Float32Array(width * height);
+        for (let y = 0; y < height; y++) {
+          const yMin = Math.max(0, y - rad);
+          const yMax = Math.min(height - 1, y + rad);
+          for (let x = 0; x < width; x++) {
+            const xMin = Math.max(0, x - rad);
+            const xMax = Math.min(width - 1, x + rad);
+            let peak = 0;
+            for (let yy = yMin; yy <= yMax; yy++) {
+              const row = yy * width;
+              for (let xx = xMin; xx <= xMax; xx++) {
+                const v = rawEdges[row + xx];
+                if (v > peak) peak = v;
+              }
+            }
+            finalEdges[y * width + x] = peak;
+          }
+        }
+      }
+
+      const strength = strengthPct / 100;
+      const inkR = 20, inkG = 18, inkB = 18;
+      for (let i = 0; i < width * height; i++) {
+        const a = finalEdges[i] * strength;
+        if (a > 0.01) {
+          const p = i * 4;
+          const inv = 1 - a;
+          rgba[p]     = Math.round(rgba[p]     * inv + inkR * a);
+          rgba[p + 1] = Math.round(rgba[p + 1] * inv + inkG * a);
+          rgba[p + 2] = Math.round(rgba[p + 2] * inv + inkB * a);
+        }
+      }
+    }
+
+    // --- Reaplicacion instantanea de overrides de color + contornos ---
+    function applyOverridesAndRedraw(skipLegendRebuild = false) {
+      if (!lastRenderState) return;
+      const st = lastRenderState;
+      const { outW, outH, adjustedBuf, buf, filter, quantizeFn, cellSize } = st;
+
+      const outImgData = ctx.createImageData(outW, outH);
+      const outRgba = outImgData.data;
+
+      if (filter === "halftone-dots" || filter === "halftone-lines") {
+        const counts = new Map();
+        renderHalftone(buf, outW, outH, outRgba, counts, quantizeFn, filter, cellSize, colorOverrides);
+        st.baseColorCounts = counts;
+      } else {
+        outRgba.set(st.baseRgba);
+        if (colorOverrides.size > 0) {
+          const intOverrideMap = new Map();
+          colorOverrides.forEach((newHex, origHex) => {
+            if (!st.baseColorCounts.has(origHex)) return;
+            const o = hexToRgb(origHex);
+            const n = hexToRgb(newHex);
+            const key = (o.r << 16) | (o.g << 8) | o.b;
+            intOverrideMap.set(key, [n.r, n.g, n.b]);
+          });
+
+          if (intOverrideMap.size > 0) {
+            const total = outW * outH;
+            for (let i = 0; i < total; i++) {
+              const p = i * 4;
+              const key = (outRgba[p] << 16) | (outRgba[p + 1] << 8) | outRgba[p + 2];
+              const rep = intOverrideMap.get(key);
+              if (rep) {
+                outRgba[p]     = rep[0];
+                outRgba[p + 1] = rep[1];
+                outRgba[p + 2] = rep[2];
+              }
+            }
+          }
+        }
+      }
+
+      if (edgeOutlineCheck.checked) {
+        const sens = parseInt(edgeSensitivitySlider.value, 10) || 65;
+        const thick = parseInt(edgeThicknessSlider.value, 10) || 2;
+        const strength = parseInt(edgeStrengthSlider.value, 10) || 90;
+        applyEdgeOutlines(outRgba, adjustedBuf, outW, outH, sens, thick, strength);
+      }
+
+      posterImageData = outImgData;
+      resultCanvas.width = outW;
+      resultCanvas.height = outH;
+      resultCanvas.style.aspectRatio = `${outW} / ${outH}`;
+      ctx.putImageData(posterImageData, 0, 0);
+
+      hasResult = true;
+      placeholderMsg.style.display = "none";
+      resultCanvas.style.display = "block";
+      compareBtn.disabled = false;
+      refreshBtn.disabled = false;
+      downloadBtn.disabled = false;
+      zoomResetBtn.disabled = false;
+
+      applyCanvasZoom();
+      if (!skipLegendRebuild) {
+        updateLegend(st.baseColorCounts, outW * outH);
+      }
+      updateResetAllOverridesButton(st.baseColorCounts);
+
+      infoBar.textContent = `Resoluci\u00f3n: ${outW} \u00d7 ${outH} px \u00b7 ${st.baseColorCounts.size} tonos \u00b7 Procesado en ${lastProcessMs} ms`;
+    }
+
+    // --- Renderizado completo ---
+    function renderPosterized() {
+      if (!loadedImage) return;
+      const t0 = performance.now();
+
+      const maxDim = parseInt(resolutionSelect.value, 10) || 0;
+      let outW = Math.max(1, Math.round(cropRect.w));
+      let outH = Math.max(1, Math.round(cropRect.h));
+
+      if (maxDim > 0 && Math.max(outW, outH) > maxDim) {
+        const scale = maxDim / Math.max(outW, outH);
+        outW = Math.max(1, Math.round(outW * scale));
+        outH = Math.max(1, Math.round(outH * scale));
+      }
+
+      const workCanvas = document.createElement("canvas");
+      workCanvas.width = outW;
+      workCanvas.height = outH;
+      const workCtx = workCanvas.getContext("2d");
+
+      workCtx.fillStyle = "#ffffff";
+      workCtx.fillRect(0, 0, outW, outH);
+      workCtx.drawImage(
+        loadedImage,
+        cropRect.x, cropRect.y, cropRect.w, cropRect.h,
+        0, 0, outW, outH
+      );
+
+      originalCropImageData = workCtx.getImageData(0, 0, outW, outH);
+      const rawData = originalCropImageData.data;
+
+      const adjustedBuf = applyColorAdjustments(rawData, outW, outH);
+      const blurAmount = parseFloat(preBlurSlider.value) || 0;
+      const buf = blurAmount > 0 ? applyPreBlur(adjustedBuf, outW, outH, blurAmount) : adjustedBuf;
+
+      const mode = modeSelect.value;
+      const filter = filterSelect.value;
+      const despecklePasses = parseInt(despeckleSlider.value, 10) || 0;
+
+      let palRgbs = null;
+      let levels = 4;
+      let step = 85;
+
+      if (mode === "levels") {
+        levels = Math.max(2, parseInt(levelsSlider.value, 10) || 4);
+        step = 255 / (levels - 1);
+      } else if (mode === "auto-palette") {
+        const k = Math.max(2, parseInt(autoColorsSlider.value, 10) || 8);
+        palRgbs = extractAutoPalette(buf, outW, outH, k);
+        lastAutoPalette = palRgbs;
+        promoteAutoBtn.disabled = false;
+      } else {
+        palRgbs = palette.map((c) => hexToRgb(c.hex));
+      }
+
+      const quantizeFn = (r, g, b) => {
+        if (mode === "levels") {
+          return {
+            r: clamp(Math.round(r / step) * step),
+            g: clamp(Math.round(g / step) * step),
+            b: clamp(Math.round(b / step) * step)
+          };
+        }
+        return palRgbs[findClosestPaletteColor(r, g, b, palRgbs)];
+      };
+
+      const cellSize = Math.max(4, parseInt(halftoneSizeSlider.value, 10) || 9);
+      let baseRgba = null;
+      const baseColorCounts = new Map();
+
+      if (filter !== "halftone-dots" && filter !== "halftone-lines") {
+        baseRgba = new Uint8ClampedArray(outW * outH * 4);
+
+        if (mode === "levels") {
+          const qVal = (val) => clamp(Math.round(val / step) * step);
+
+          if (filter === "floyd-steinberg" || filter === "atkinson") {
+            const work = new Float32Array(buf);
+            const addErr = (x, y, er, eg, eb, w) => {
+              if (x < 0 || x >= outW || y < 0 || y >= outH) return;
+              const i = (y * outW + x) * 3;
+              work[i]     = clamp(work[i]     + er * w, -255, 510);
+              work[i + 1] = clamp(work[i + 1] + eg * w, -255, 510);
+              work[i + 2] = clamp(work[i + 2] + eb * w, -255, 510);
+            };
+
+            for (let y = 0; y < outH; y++) {
+              for (let x = 0; x < outW; x++) {
+                const i = (y * outW + x) * 3;
+                const oR = work[i], oG = work[i + 1], oB = work[i + 2];
+                const nR = qVal(oR), nG = qVal(oG), nB = qVal(oB);
+
+                const p = (y * outW + x) * 4;
+                baseRgba[p] = nR; baseRgba[p + 1] = nG; baseRgba[p + 2] = nB; baseRgba[p + 3] = 255;
+
+                const er = oR - nR, eg = oG - nG, eb = oB - nB;
+                if (filter === "floyd-steinberg") {
+                  addErr(x + 1, y,     er, eg, eb, 7 / 16);
+                  addErr(x - 1, y + 1, er, eg, eb, 3 / 16);
+                  addErr(x,     y + 1, er, eg, eb, 5 / 16);
+                  addErr(x + 1, y + 1, er, eg, eb, 1 / 16);
+                } else {
+                  addErr(x + 1, y,     er, eg, eb, 1 / 8);
+                  addErr(x + 2, y,     er, eg, eb, 1 / 8);
+                  addErr(x - 1, y + 1, er, eg, eb, 1 / 8);
+                  addErr(x,     y + 1, er, eg, eb, 1 / 8);
+                  addErr(x + 1, y + 1, er, eg, eb, 1 / 8);
+                  addErr(x,     y + 2, er, eg, eb, 1 / 8);
+                }
+              }
+            }
+          } else {
+            for (let y = 0; y < outH; y++) {
+              for (let x = 0; x < outW; x++) {
+                const i = (y * outW + x) * 3;
+                let bias = 0;
+                if (filter === "bayer") {
+                  bias = ((BAYER_4X4[y & 3][x & 3] + 0.5) / 16 - 0.5) * step * 0.9;
+                }
+                const p = (y * outW + x) * 4;
+                baseRgba[p]     = qVal(buf[i] + bias);
+                baseRgba[p + 1] = qVal(buf[i + 1] + bias);
+                baseRgba[p + 2] = qVal(buf[i + 2] + bias);
+                baseRgba[p + 3] = 255;
+              }
+            }
+            if (filter === "none" && despecklePasses > 0) {
+              despeckleRgbBuffer(baseRgba, outW, outH, despecklePasses);
+            }
+          }
+
+          for (let i = 0; i < outW * outH; i++) {
+            const p = i * 4;
+            const hex = rgbToHex(baseRgba[p], baseRgba[p + 1], baseRgba[p + 2]);
+            baseColorCounts.set(hex, (baseColorCounts.get(hex) || 0) + 1);
+          }
+        } else {
+          let indices = new Uint16Array(outW * outH);
+
+          if (filter === "floyd-steinberg" || filter === "atkinson") {
+            const work = new Float32Array(buf);
+            const addErr = (x, y, er, eg, eb, w) => {
+              if (x < 0 || x >= outW || y < 0 || y >= outH) return;
+              const i = (y * outW + x) * 3;
+              work[i]     = clamp(work[i]     + er * w, -255, 510);
+              work[i + 1] = clamp(work[i + 1] + eg * w, -255, 510);
+              work[i + 2] = clamp(work[i + 2] + eb * w, -255, 510);
+            };
+
+            for (let y = 0; y < outH; y++) {
+              for (let x = 0; x < outW; x++) {
+                const pos = y * outW + x;
+                const i = pos * 3;
+                const oR = work[i], oG = work[i + 1], oB = work[i + 2];
+                const k = findClosestPaletteColor(oR, oG, oB, palRgbs);
+                indices[pos] = k;
+
+                const c = palRgbs[k];
+                const er = oR - c.r, eg = oG - c.g, eb = oB - c.b;
+                if (filter === "floyd-steinberg") {
+                  addErr(x + 1, y,     er, eg, eb, 7 / 16);
+                  addErr(x - 1, y + 1, er, eg, eb, 3 / 16);
+                  addErr(x,     y + 1, er, eg, eb, 5 / 16);
+                  addErr(x + 1, y + 1, er, eg, eb, 1 / 16);
+                } else {
+                  addErr(x + 1, y,     er, eg, eb, 1 / 8);
+                  addErr(x + 2, y,     er, eg, eb, 1 / 8);
+                  addErr(x - 1, y + 1, er, eg, eb, 1 / 8);
+                  addErr(x,     y + 1, er, eg, eb, 1 / 8);
+                  addErr(x + 1, y + 1, er, eg, eb, 1 / 8);
+                  addErr(x,     y + 2, er, eg, eb, 1 / 8);
+                }
+              }
+            }
+          } else {
+            const bayerSpread = 48;
+            for (let y = 0; y < outH; y++) {
+              for (let x = 0; x < outW; x++) {
+                const pos = y * outW + x;
+                const i = pos * 3;
+                let bias = 0;
+                if (filter === "bayer") {
+                  bias = ((BAYER_4X4[y & 3][x & 3] + 0.5) / 16 - 0.5) * bayerSpread;
+                }
+                indices[pos] = findClosestPaletteColor(
+                  buf[i] + bias,
+                  buf[i + 1] + bias,
+                  buf[i + 2] + bias,
+                  palRgbs
+                );
+              }
+            }
+            if (filter === "none" && despecklePasses > 0) {
+              indices = despeckleIndexed(indices, outW, outH, despecklePasses);
+            }
+          }
+
+          for (let i = 0; i < outW * outH; i++) {
+            const c = palRgbs[indices[i]];
+            const p = i * 4;
+            baseRgba[p]     = c.r;
+            baseRgba[p + 1] = c.g;
+            baseRgba[p + 2] = c.b;
+            baseRgba[p + 3] = 255;
+
+            const hex = rgbToHex(c.r, c.g, c.b);
+            baseColorCounts.set(hex, (baseColorCounts.get(hex) || 0) + 1);
+          }
+        }
+      }
+
+      lastProcessMs = Math.round(performance.now() - t0);
+      lastRenderState = {
+        outW,
+        outH,
+        adjustedBuf,
+        buf,
+        filter,
+        quantizeFn,
+        cellSize,
+        baseRgba,
+        baseColorCounts
+      };
+
+      applyOverridesAndRedraw(false);
+    }
+
+    // --- Tarjetas estilo Pantone interactivas ---
+    function updateResetAllOverridesButton(baseColorCounts) {
+      let activeCount = 0;
+      colorOverrides.forEach((_, origHex) => {
+        if (baseColorCounts && baseColorCounts.has(origHex)) activeCount++;
+      });
+      if (activeCount > 0) {
+        resetAllOverridesBtn.style.display = "inline-flex";
+        resetAllOverridesBtn.textContent = `\u21BA Restablecer colores (${activeCount})`;
+      } else {
+        resetAllOverridesBtn.style.display = "none";
+      }
+    }
+
+    function updateSinglePantoneCardUI(origHex) {
+      const card = legendDiv.querySelector(`.pantone-card[data-orig-hex="${origHex}"]`);
+      if (!card) return;
+      const currentHex = colorOverrides.get(origHex) || origHex;
+      const isModified = currentHex !== origHex;
+      const colorName = getPantoneColorName(currentHex);
+
+      const swatchEl = card.querySelector(".pantone-swatch");
+      const nameEl = card.querySelector(".pantone-name");
+      const hexEl = card.querySelector(".pantone-hex");
+
+      swatchEl.style.background = currentHex;
+      nameEl.textContent = colorName;
+      hexEl.textContent = currentHex;
+
+      let badge = card.querySelector(".pantone-orig-badge");
+      if (isModified) {
+        if (!badge) {
+          badge = document.createElement("button");
+          badge.type = "button";
+          badge.className = "pantone-orig-badge";
+          badge.title = `Restablecer al original (${origHex})`;
+          badge.innerHTML = `<span class="pantone-orig-dot" style="background:${origHex}"></span>&#8634;`;
+          badge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            restoreSingleColor(origHex);
+          });
+          swatchEl.appendChild(badge);
+        }
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+
+    function updateLegend(colorCounts, totalPixels) {
+      legendDiv.innerHTML = "";
+      const sorted = Array.from(colorCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 24);
+
+      sorted.forEach(([origHex, count]) => {
+        const pct = ((count / totalPixels) * 100).toFixed(1);
+        const currentHex = colorOverrides.get(origHex) || origHex;
+        const isModified = currentHex !== origHex;
+        const colorName = getPantoneColorName(currentHex);
+
+        const card = document.createElement("div");
+        card.className = "pantone-card" + (activeEditorOrigHex === origHex ? " editing" : "");
+        card.dataset.origHex = origHex;
+        card.title = `Pulsa para editar ${colorName} (${currentHex})`;
+
+        card.innerHTML = `
+          <div class="pantone-swatch" style="background:${currentHex}"></div>
+          <div class="pantone-body">
+            <div class="pantone-name">${colorName}</div>
+            <div class="pantone-meta">
+              <span class="pantone-hex">${currentHex}</span>
+              <span class="pantone-pct">${pct}%</span>
+            </div>
+          </div>
+        `;
+
+        if (isModified) {
+          const swatchEl = card.querySelector(".pantone-swatch");
+          const badge = document.createElement("button");
+          badge.type = "button";
+          badge.className = "pantone-orig-badge";
+          badge.title = `Restablecer al original (${origHex})`;
+          badge.innerHTML = `<span class="pantone-orig-dot" style="background:${origHex}"></span>&#8634;`;
+          badge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            restoreSingleColor(origHex);
+          });
+          swatchEl.appendChild(badge);
+        }
+
+        card.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openColorEditor(origHex, card);
+        });
+
+        legendDiv.appendChild(card);
+      });
+
+      if (colorCounts.size > 24) {
+        const more = document.createElement("div");
+        more.style.fontSize = "0.8rem";
+        more.style.color = "var(--muted)";
+        more.style.alignSelf = "center";
+        more.style.padding = "4px 6px";
+        more.textContent = `+${colorCounts.size - 24} tonos m\u00e1s`;
+        legendDiv.appendChild(more);
+      }
+    }
+
+    // --- Editor de Color Popover ---
+    function syncEditorControls(hex, origHex) {
+      const { r, g, b } = hexToRgb(hex);
+      const hsl = rgbToHsl(r, g, b);
+      const name = getPantoneColorName(hex);
+      const isModified = hex !== origHex;
+
+      editorTitle.textContent = name;
+      editorOrigBox.style.background = origHex;
+      editorOrigBox.title = `Original: ${origHex} (pulsa para restablecer)`;
+      editorNativeLabel.style.background = hex;
+      editorNativeInput.value = hex.toLowerCase();
+      editorHexInput.value = hex;
+
+      editorHueSlider.value = hsl.h;
+      editorSatSlider.value = hsl.s;
+      editorLigSlider.value = hsl.l;
+      editorHueVal.textContent = `${hsl.h}\u00b0`;
+      editorSatVal.textContent = `${hsl.s}%`;
+      editorLigVal.textContent = `${hsl.l}%`;
+
+      editorResetBtn.disabled = !isModified;
+    }
+
+    function positionEditorNearCard(card) {
+      const rect = card.getBoundingClientRect();
+      const popW = 280;
+      const popH = 290;
+      const margin = 10;
+
+      let left = rect.left + (rect.width - popW) / 2;
+      left = Math.max(margin, Math.min(window.innerWidth - popW - margin, left));
+
+      let top = rect.top - popH - 8;
+      if (top < margin) {
+        top = Math.min(window.innerHeight - popH - margin, rect.bottom + 8);
+      }
+
+      colorEditorPopover.style.left = `${Math.round(left)}px`;
+      colorEditorPopover.style.top = `${Math.round(top)}px`;
+    }
+
+    function openColorEditor(origHex, cardEl) {
+      if (activeEditorOrigHex === origHex && colorEditorPopover.style.display === "block") {
+        closeColorEditor();
+        return;
+      }
+
+      activeEditorOrigHex = origHex;
+      legendDiv.querySelectorAll(".pantone-card").forEach((c) => {
+        c.classList.toggle("editing", c.dataset.origHex === origHex);
+      });
+
+      const currentHex = colorOverrides.get(origHex) || origHex;
+      syncEditorControls(currentHex, origHex);
+      colorEditorPopover.style.display = "block";
+      positionEditorNearCard(cardEl);
+    }
+
+    function closeColorEditor() {
+      activeEditorOrigHex = null;
+      colorEditorPopover.style.display = "none";
+      legendDiv.querySelectorAll(".pantone-card.editing").forEach((c) => c.classList.remove("editing"));
+    }
+
+    function applyEditedHex(newRawHex, source) {
+      if (!activeEditorOrigHex) return;
+      const origHex = activeEditorOrigHex;
+      const newHex = normalizeHex(newRawHex);
+      if (!isValidHex(newHex)) return;
+
+      if (newHex === origHex) {
+        colorOverrides.delete(origHex);
+      } else {
+        colorOverrides.set(origHex, newHex);
+      }
+
+      if (source !== "hsl") {
+        syncEditorControls(newHex, origHex);
+      } else {
+        editorTitle.textContent = getPantoneColorName(newHex);
+        editorNativeLabel.style.background = newHex;
+        editorNativeInput.value = newHex.toLowerCase();
+        editorHexInput.value = newHex;
+        editorResetBtn.disabled = newHex === origHex;
+      }
+
+      updateSinglePantoneCardUI(origHex);
+      applyOverridesAndRedraw(true);
+    }
+
+    function restoreSingleColor(origHex) {
+      colorOverrides.delete(origHex);
+      updateSinglePantoneCardUI(origHex);
+      if (activeEditorOrigHex === origHex) {
+        syncEditorControls(origHex, origHex);
+      }
+      applyOverridesAndRedraw(true);
+    }
+
+    editorNativeInput.addEventListener("input", () => {
+      applyEditedHex(editorNativeInput.value, "native");
+    });
+
+    editorHexInput.addEventListener("input", () => {
+      let v = editorHexInput.value.trim().toUpperCase();
+      if (!v.startsWith("#")) v = "#" + v;
+      if (isValidHex(v)) {
+        applyEditedHex(v, "hex");
+      }
+    });
+
+    function onEditorHslInput() {
+      const h = parseInt(editorHueSlider.value, 10) || 0;
+      const s = parseInt(editorSatSlider.value, 10) || 0;
+      const l = parseInt(editorLigSlider.value, 10) || 0;
+      editorHueVal.textContent = `${h}\u00b0`;
+      editorSatVal.textContent = `${s}%`;
+      editorLigVal.textContent = `${l}%`;
+
+      const { r, g, b } = hslToRgb(h, s, l);
+      applyEditedHex(rgbToHex(r, g, b), "hsl");
+    }
+
+    [editorHueSlider, editorSatSlider, editorLigSlider].forEach((sl) => {
+      sl.addEventListener("input", onEditorHslInput);
+    });
+
+    editorOrigBox.addEventListener("click", () => {
+      if (activeEditorOrigHex) restoreSingleColor(activeEditorOrigHex);
+    });
+
+    editorResetBtn.addEventListener("click", () => {
+      if (activeEditorOrigHex) restoreSingleColor(activeEditorOrigHex);
+    });
+
+    editorCopyHexBtn.addEventListener("click", () => {
+      const hex = editorHexInput.value;
+      if (navigator.clipboard && isValidHex(hex)) {
+        navigator.clipboard.writeText(hex).catch(() => {});
+        editorCopyHexBtn.textContent = "\u00a1Copiado!";
+        setTimeout(() => {
+          editorCopyHexBtn.textContent = "Copiar";
+        }, 1200);
+      }
+    });
+
+    editorCloseBtn.addEventListener("click", closeColorEditor);
+
+    resetAllOverridesBtn.addEventListener("click", () => {
+      colorOverrides.clear();
+      if (activeEditorOrigHex) {
+        syncEditorControls(activeEditorOrigHex, activeEditorOrigHex);
+      }
+      applyOverridesAndRedraw(false);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (colorEditorPopover.style.display !== "block") return;
+      if (
+        !colorEditorPopover.contains(e.target) &&
+        !e.target.closest(".pantone-card")
+      ) {
+        closeColorEditor();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && colorEditorPopover.style.display === "block") {
+        closeColorEditor();
+      }
+    });
+
+    // --- Comparador antes / despues ---
+    function showOriginalPreview() {
+      if (!hasResult || !originalCropImageData) return;
+      ctx.putImageData(originalCropImageData, 0, 0);
+      compareBtn.classList.add("comparing");
+    }
+
+    function showPosterPreview() {
+      if (!hasResult || !posterImageData) return;
+      ctx.putImageData(posterImageData, 0, 0);
+      compareBtn.classList.remove("comparing");
+    }
+
+    compareBtn.addEventListener("pointerdown", showOriginalPreview);
+    compareBtn.addEventListener("pointerup", showPosterPreview);
+    compareBtn.addEventListener("pointerleave", showPosterPreview);
+    compareBtn.addEventListener("pointercancel", showPosterPreview);
+
+    // --- Sliders en tiempo real ---
+    function syncSliderLabels() {
+      valLevels.textContent = levelsSlider.value;
+      valAutoColors.textContent = autoColorsSlider.value;
+      valHalftoneSize.textContent = `${halftoneSizeSlider.value} px`;
+      valPreBlur.textContent = preBlurSlider.value;
+      valDespeckle.textContent = despeckleSlider.value;
+      valEdgeSensitivity.textContent = edgeSensitivitySlider.value;
+      valEdgeThickness.textContent = `${edgeThicknessSlider.value} px`;
+      valEdgeStrength.textContent = `${edgeStrengthSlider.value}%`;
+      valBrightness.textContent = adjBrightness.value;
+      valContrast.textContent = adjContrast.value;
+      valSaturation.textContent = adjSaturation.value;
+    }
+
+    function scheduleLiveUpdate(onlyEdges = false) {
+      syncSliderLabels();
+      if (!loadedImage || rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        if (onlyEdges && lastRenderState) applyOverridesAndRedraw(false);
+        else renderPosterized();
+      });
+    }
+
+    [
+      levelsSlider,
+      autoColorsSlider,
+      halftoneSizeSlider,
+      preBlurSlider,
+      despeckleSlider,
+      adjBrightness,
+      adjContrast,
+      adjSaturation
+    ].forEach((slider) => slider.addEventListener("input", () => scheduleLiveUpdate(false)));
+
+    [
+      edgeSensitivitySlider,
+      edgeThicknessSlider,
+      edgeStrengthSlider
+    ].forEach((slider) => slider.addEventListener("input", () => scheduleLiveUpdate(true)));
+
+    [autoEnhance, resolutionSelect].forEach((el) => {
+      el.addEventListener("change", () => {
+        if (loadedImage) renderPosterized();
+      });
+    });
+
+    generateBtn.addEventListener("click", () => {
+      if (!loadedImage) {
+        alert("Primero sube o arrastra una imagen.");
+        return;
+      }
+      renderPosterized();
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      if (loadedImage) renderPosterized();
+    });
+
+    // --- Zoom ---
+    function applyCanvasZoom() {
+      if (!hasResult) return;
+
+      if (zoomFactor === 1) {
+        canvasContainer.classList.remove("zoomed");
+        resultCanvas.style.width = "";
+        resultCanvas.style.height = "";
+        resultCanvas.style.maxWidth = "100%";
+        resultCanvas.style.maxHeight = "100%";
+      } else {
+        if (zoomFactor > 1) {
+          canvasContainer.classList.add("zoomed");
+        } else {
+          canvasContainer.classList.remove("zoomed");
+        }
+
+        const pad = 28;
+        const maxW = Math.max(120, canvasContainer.clientWidth - pad);
+        const maxH = Math.max(120, canvasContainer.clientHeight - pad);
+        const fitScale = Math.min(maxW / resultCanvas.width, maxH / resultCanvas.height);
+        const targetW = Math.max(24, Math.round(resultCanvas.width * fitScale * zoomFactor));
+        const targetH = Math.max(24, Math.round(resultCanvas.height * fitScale * zoomFactor));
+
+        resultCanvas.style.maxWidth = "none";
+        resultCanvas.style.maxHeight = "none";
+        resultCanvas.style.width = `${targetW}px`;
+        resultCanvas.style.height = `${targetH}px`;
+      }
+
+      zoomResetBtn.textContent = `${Math.round(zoomFactor * 100)}%`;
+      zoomOutBtn.disabled = zoomFactor <= ZOOM_STEPS[0];
+      zoomInBtn.disabled = zoomFactor >= ZOOM_STEPS[ZOOM_STEPS.length - 1];
+    }
+
+    zoomInBtn.addEventListener("click", () => {
+      const idx = ZOOM_STEPS.findIndex((z) => z > zoomFactor);
+      if (idx !== -1) {
+        zoomFactor = ZOOM_STEPS[idx];
+        applyCanvasZoom();
+      }
+    });
+
+    zoomOutBtn.addEventListener("click", () => {
+      const prev = [...ZOOM_STEPS].reverse().find((z) => z < zoomFactor);
+      if (prev !== undefined) {
+        zoomFactor = prev;
+        applyCanvasZoom();
+      }
+    });
+
+    zoomResetBtn.addEventListener("click", () => {
+      zoomFactor = 1;
+      applyCanvasZoom();
+    });
+
+    canvasContainer.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey || !hasResult) return;
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        const next = ZOOM_STEPS.find((z) => z > zoomFactor);
+        if (next !== undefined) zoomFactor = next;
+      } else {
+        const prev = [...ZOOM_STEPS].reverse().find((z) => z < zoomFactor);
+        if (prev !== undefined) zoomFactor = prev;
+      }
+      applyCanvasZoom();
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      if (hasResult && zoomFactor !== 1) applyCanvasZoom();
+      if (activeEditorOrigHex) closeColorEditor();
+    });
+
+    // --- Descargar PNG ---
+    downloadBtn.addEventListener("click", () => {
+      if (!hasResult) return;
+      const link = document.createElement("a");
+      link.download = `posterizado-${resultCanvas.width}x${resultCanvas.height}.png`;
+      link.href = resultCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // Inicializar
+    syncSliderLabels();
+    updateModeVisibility();
+    updateFilterVisibility();
+    renderPalette();
+    renderSavedPalettes();
+  </script>
+</body>
+</html>
