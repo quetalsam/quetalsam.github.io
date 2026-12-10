@@ -1,142 +1,231 @@
-# quetalsam.github.io
-
-
-https://quetalsam.github.io/pixelart
-
-https://quetalsam.github.io/posterizart
-
-https://tinyurl.com/send2sam
-
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap');
 
-  /* Oculta el título automático de GitHub Pages si el tema lo añade */
-  .markdown-body h1:first-child { display: none; }
-
-  .pixel-hub {
-    font-family: 'Space Mono', monospace;
-    max-width: 540px;
-    margin: 2rem auto;
-    padding: 2rem 1.5rem;
-    color: #18181b;
-    background: #fafafa;
-    border: 2px solid #18181b;
-    box-shadow: 6px 6px 0px #18181b;
+  /* Oculta el título automático del repositorio que genera GitHub Pages */
+  .markdown-body > h1:not(.snes-title) {
+    display: none;
   }
 
-  .pixel-header {
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
-    margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 2px dashed #d4d4d8;
-  }
-
-  .pixel-title {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 1rem;
-    line-height: 1.5;
-    margin: 0 0 0.4rem 0;
-    color: #18181b;
-  }
-
-  .pixel-bio {
-    font-size: 0.85rem;
-    color: #52525b;
+  html, body {
+    background-color: #e4e4df !important;
+    background-image: radial-gradient(#c6c6bf 1px, transparent 1px) !important;
+    background-size: 16px 16px !important;
     margin: 0;
+    padding: 0;
   }
 
-  .section-label {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 0.65rem;
-    letter-spacing: 1px;
-    color: #71717a;
-    margin: 1.8rem 0 0.8rem 0;
-    text-transform: uppercase;
+  .markdown-body {
+    background: transparent !important;
+    border: none !important;
+    padding: 1.5rem 1rem !important;
   }
 
-  .pixel-links {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  .snes-hub {
+    font-family: 'Space Mono', monospace;
+    max-width: 460px;
+    margin: 2.5rem auto;
+    background: #f5f5f2;
+    border: 2px solid #26262a;
+    box-shadow: 6px 6px 0px #9c9c96;
+    color: #26262a;
   }
 
-  .pixel-btn {
+  /* Barra superior estilo consola */
+  .snes-topbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.9rem 1.1rem;
+    padding: 0.55rem 1.2rem;
+    background: #d8d8d2;
+    border-bottom: 2px solid #26262a;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: #55555a;
+    text-transform: uppercase;
+  }
+
+  .snes-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .snes-dot {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid #26262a;
+    display: inline-block;
+  }
+
+  .dot-r { background: #d92b2b; }
+  .dot-y { background: #eab308; }
+  .dot-b { background: #1d5fd6; }
+  .dot-g { background: #1ea849; }
+
+  .snes-content {
+    padding: 2rem 1.5rem 1.75rem 1.5rem;
+  }
+
+  /* Cabecera con el gatito y el título */
+  .snes-header {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin-bottom: 2rem;
+  }
+
+  .snes-cat {
+    flex-shrink: 0;
+    background: #e4e4df;
+    border: 2px solid #26262a;
+    padding: 8px 6px 6px 6px;
+    box-shadow: 3px 3px 0px #b8b8b2;
+  }
+
+  .snes-title {
+    font-family: 'Press Start 2P', monospace !important;
+    font-size: 0.95rem !important;
+    line-height: 1.55 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    color: #26262a !important;
+    text-transform: lowercase;
+  }
+
+  /* Lista vertical de botones */
+  .snes-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .snes-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.95rem 1.1rem;
     background: #ffffff;
-    border: 2px solid #18181b;
-    box-shadow: 3px 3px 0px #18181b;
-    color: #18181b !important;
+    border: 2px solid #26262a;
+    box-shadow: 3px 3px 0px #26262a;
+    color: #26262a !important;
     text-decoration: none !important;
     font-size: 0.9rem;
     font-weight: 700;
-    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
   }
 
-  .pixel-btn:hover {
-    background: #fef08a; /* Acento amarillo suave al pasar el ratón */
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0px #18181b;
+  .snes-btn-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
 
-  .pixel-tag {
-    font-size: 0.7rem;
+  .snes-btn-arrow {
+    font-size: 0.85rem;
+    color: #76767c;
     font-weight: 400;
-    color: #71717a;
   }
 
-  .pixel-footer {
-    margin-top: 2.5rem;
-    text-align: center;
-    font-size: 0.75rem;
-    color: #a1a1aa;
+  .snes-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px #26262a;
+  }
+
+  .btn-blue:hover   { background-color: #eef4ff; }
+  .btn-yellow:hover { background-color: #fefbe8; }
+  .btn-green:hover  { background-color: #eefbf2; }
+
+  .snes-footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 2px dashed #d0d0c9;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #76767c;
   }
 </style>
 
-<div class="pixel-hub">
-  <div class="pixel-header">
-    <!-- Icono pixel art SVG (8x8 escalado nítido) -->
-    <svg width="48" height="48" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
-      <rect width="8" height="8" fill="#18181b"/>
-      <rect x="2" y="2" width="1" height="2" fill="#fef08a"/>
-      <rect x="5" y="2" width="1" height="2" fill="#fef08a"/>
-      <rect x="2" y="5" width="4" height="1" fill="#fafafa"/>
-    </svg>
-    <div>
-      <div class="pixel-title">MI ESPACIO</div>
-      <p class="pixel-bio">Pequeños experimentos web, notas y enlaces.</p>
+<div class="snes-hub">
+  <div class="snes-topbar">
+    <span>pal-01 // index</span>
+    <div class="snes-dots" aria-hidden="true">
+      <span class="snes-dot dot-r"></span>
+      <span class="snes-dot dot-y"></span>
+      <span class="snes-dot dot-b"></span>
+      <span class="snes-dot dot-g"></span>
     </div>
   </div>
 
-  <div class="section-label">// En este repositorio</div>
-  <div class="pixel-links">
-    <a class="pixel-btn" href="./proyecto1.html">
-      <span>Proyecto HTML 01</span>
-      <span class="pixel-tag">.html →</span>
-    </a>
-    <a class="pixel-btn" href="./proyecto2.html">
-      <span>Proyecto HTML 02</span>
-      <span class="pixel-tag">.html →</span>
-    </a>
-  </div>
+  <div class="snes-content">
+    <div class="snes-header">
+      <div class="snes-cat">
+        <!-- Gatito Pixel Art (13x8 escalado nítido) -->
+        <svg width="52" height="32" viewBox="0 0 13 8" shape-rendering="crispEdges" aria-label="pixel cat">
+          <!-- Relleno blanco -->
+          <rect x="2" y="2" width="2" height="1" fill="#ffffff"/>
+          <rect x="9" y="2" width="2" height="1" fill="#ffffff"/>
+          <rect x="2" y="3" width="9" height="1" fill="#ffffff"/>
+          <rect x="1" y="4" width="11" height="2" fill="#ffffff"/>
+          <rect x="2" y="6" width="9" height="1" fill="#ffffff"/>
+          <!-- Orejas rosas y mofletes -->
+          <rect x="2" y="1" width="1" height="1" fill="#f28482"/>
+          <rect x="10" y="1" width="1" height="1" fill="#f28482"/>
+          <rect x="3" y="5" width="1" height="1" fill="#f28482"/>
+          <rect x="9" y="5" width="1" height="1" fill="#f28482"/>
+          <!-- Nariz rojo SNES -->
+          <rect x="6" y="5" width="1" height="1" fill="#d92b2b"/>
+          <!-- Contorno y ojos -->
+          <rect x="2" y="0" width="1" height="1" fill="#26262a"/>
+          <rect x="10" y="0" width="1" height="1" fill="#26262a"/>
+          <rect x="1" y="1" width="1" height="2" fill="#26262a"/>
+          <rect x="3" y="1" width="1" height="1" fill="#26262a"/>
+          <rect x="9" y="1" width="1" height="1" fill="#26262a"/>
+          <rect x="11" y="1" width="1" height="2" fill="#26262a"/>
+          <rect x="4" y="2" width="5" height="1" fill="#26262a"/>
+          <rect x="1" y="3" width="1" height="1" fill="#26262a"/>
+          <rect x="11" y="3" width="1" height="1" fill="#26262a"/>
+          <rect x="0" y="4" width="1" height="2" fill="#26262a"/>
+          <rect x="12" y="4" width="1" height="2" fill="#26262a"/>
+          <rect x="4" y="4" width="1" height="1" fill="#26262a"/>
+          <rect x="8" y="4" width="1" height="1" fill="#26262a"/>
+          <rect x="1" y="6" width="1" height="1" fill="#26262a"/>
+          <rect x="11" y="6" width="1" height="1" fill="#26262a"/>
+          <rect x="2" y="7" width="9" height="1" fill="#26262a"/>
+        </svg>
+      </div>
+      <h1 class="snes-title">sam's<br>experiments</h1>
+    </div>
 
-  <div class="section-label">// Enlaces externos</div>
-  <div class="pixel-links">
-    <a class="pixel-btn" href="https://github.com" target="_blank" rel="noopener">
-      <span>GitHub</span>
-      <span class="pixel-tag">↗</span>
-    </a>
-    <a class="pixel-btn" href="https://ejemplo.com" target="_blank" rel="noopener">
-      <span>Portfolio / Blog</span>
-      <span class="pixel-tag">↗</span>
-    </a>
-  </div>
+    <div class="snes-links">
+      <a class="snes-btn btn-blue" href="https://quetalsam.github.io/pixelart">
+        <span class="snes-btn-left">
+          <span class="snes-dot dot-b"></span>
+          <span>pixelart</span>
+        </span>
+        <span class="snes-btn-arrow">→</span>
+      </a>
 
-  <div class="pixel-footer">
-    ★ hecho con HTML + pixel vibes ★
+      <a class="snes-btn btn-yellow" href="https://quetalsam.github.io/posterizart">
+        <span class="snes-btn-left">
+          <span class="snes-dot dot-y"></span>
+          <span>posterizart</span>
+        </span>
+        <span class="snes-btn-arrow">→</span>
+      </a>
+
+      <a class="snes-btn btn-green" href="https://tinyurl.com/send2sam" target="_blank" rel="noopener">
+        <span class="snes-btn-left">
+          <span class="snes-dot dot-g"></span>
+          <span>send2sam</span>
+        </span>
+        <span class="snes-btn-arrow">↗</span>
+      </a>
+    </div>
+
+    <div class="snes-footer">
+      <span>select an experiment</span>
+      <span>16-bit</span>
+    </div>
   </div>
 </div>
