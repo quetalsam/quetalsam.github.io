@@ -221,6 +221,14 @@
         </span>
         <span class="snes-btn-arrow">↗</span>
       </a>
+
+      <a class="snes-btn btn-red" href="https://quetalsam.github.io" target="_blank" rel="noopener">
+        <span class="snes-btn-left">
+          <span class="snes-dot dotrg"></span>
+          <span>En obras de mejora</span>
+        </span>
+        <span class="snes-btn-arrow">↗</span>
+      </a>
     </div>
 
     <div class="snes-footer">
