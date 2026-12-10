@@ -160,21 +160,25 @@
   <div class="snes-content">
     <div class="snes-header">
       <div class="snes-cat">
-        <!-- Gatito Pixel Art (13x8 escalado nítido) -->
-        <svg width="52" height="32" viewBox="0 0 13 8" shape-rendering="crispEdges" aria-label="pixel cat">
-          <!-- Relleno blanco -->
-          <rect x="2" y="2" width="2" height="1" fill="#ffffff"/>
-          <rect x="9" y="2" width="2" height="1" fill="#ffffff"/>
-          <rect x="2" y="3" width="9" height="1" fill="#ffffff"/>
-          <rect x="1" y="4" width="11" height="2" fill="#ffffff"/>
-          <rect x="2" y="6" width="9" height="1" fill="#ffffff"/>
-          <!-- Orejas rosas y mofletes -->
-          <rect x="2" y="1" width="1" height="1" fill="#f28482"/>
-          <rect x="10" y="1" width="1" height="1" fill="#f28482"/>
-          <rect x="3" y="5" width="1" height="1" fill="#f28482"/>
-          <rect x="9" y="5" width="1" height="1" fill="#f28482"/>
-          <!-- Nariz rojo SNES -->
-          <rect x="6" y="5" width="1" height="1" fill="#d92b2b"/>
+        <!-- Gatito Naranja Pixel Art (13x8) -->
+        <svg width="52" height="32" viewBox="0 0 13 8" shape-rendering="crispEdges" aria-label="orange pixel cat">
+          <!-- Relleno naranja -->
+          <rect x="2" y="2" width="2" height="1" fill="#ff922b"/>
+          <rect x="9" y="2" width="2" height="1" fill="#ff922b"/>
+          <rect x="2" y="3" width="9" height="1" fill="#ff922b"/>
+          <rect x="1" y="4" width="11" height="2" fill="#ff922b"/>
+          <rect x="2" y="6" width="9" height="1" fill="#ff922b"/>
+          <!-- Rayitas atigradas (naranja oscuro) -->
+          <rect x="6" y="3" width="1" height="1" fill="#d9480f"/>
+          <rect x="1" y="4" width="1" height="1" fill="#d9480f"/>
+          <rect x="11" y="4" width="1" height="1" fill="#d9480f"/>
+          <!-- Orejas crema y mofletes -->
+          <rect x="2" y="1" width="1" height="1" fill="#ffe8cc"/>
+          <rect x="10" y="1" width="1" height="1" fill="#ffe8cc"/>
+          <rect x="3" y="5" width="1" height="1" fill="#ff6b6b"/>
+          <rect x="9" y="5" width="1" height="1" fill="#ff6b6b"/>
+          <!-- Nariz -->
+          <rect x="6" y="5" width="1" height="1" fill="#c92a2a"/>
           <!-- Contorno y ojos -->
           <rect x="2" y="0" width="1" height="1" fill="#26262a"/>
           <rect x="10" y="0" width="1" height="1" fill="#26262a"/>
