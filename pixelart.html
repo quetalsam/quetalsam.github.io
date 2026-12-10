@@ -148,7 +148,6 @@
       margin-bottom: 4px;
     }
 
-    /* Zona de subida y miniatura izquierda con soporte drag & drop */
     .left-drop-zone {
       border: 2px dashed transparent;
       border-radius: 10px;
@@ -172,7 +171,6 @@
       cursor: pointer;
     }
 
-    /* Zona de recorte interactivo */
     .crop-wrapper {
       margin-top: 10px;
       display: none;
@@ -276,7 +274,6 @@
       margin-top: 12px;
     }
 
-    /* Sliders de ajuste manual de color */
     .sliders-box {
       display: flex;
       flex-direction: column;
@@ -309,7 +306,6 @@
       color: var(--muted);
     }
 
-    /* Paleta y stock de fichas */
     .palette-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -446,7 +442,6 @@
       color: #b02a37;
     }
 
-    /* Casilla vacia + para anadir color */
     .add-color-card {
       position: relative;
       justify-content: center;
@@ -610,7 +605,6 @@
       cursor: not-allowed;
     }
 
-    /* Zona del patron + Zoom + Drag & Drop */
     .canvas-header {
       display: flex;
       justify-content: space-between;
@@ -729,7 +723,6 @@
       display: none;
     }
 
-    /* Pastillas de leyenda seleccionables como pincel */
     .legend {
       margin-top: 14px;
       display: flex;
@@ -994,24 +987,26 @@
     const BUILTIN_PALETTES = [
       {
         id: "plusplus-basic",
-        name: "Plus-Plus Basic",
+        name: "Plus-Plus Basic (10 colores)",
+        badge: "Plus-Plus",
         colors: [
-          { name: "Negro",           hex: "#000000" },
-          { name: "Blanco",          hex: "#FFFFFF" },
-          { name: "Rojo",            hex: "#FF0000" },
-          { name: "Amarillo",        hex: "#FFFF00" },
-          { name: "Verde",           hex: "#008000" },
-          { name: "Azul",            hex: "#0000FF" },
-          { name: "Morado",          hex: "#800080" },
-          { name: "Gris",            hex: "#808080" },
-          { name: "Marr\u00f3n",     hex: "#A52A2A" },
-          { name: "Naranja",         hex: "#FF8C00" }
+          { name: "Negro",       hex: "#332E32" },
+          { name: "Blanco",      hex: "#F2EFEE" },
+          { name: "Rojo",        hex: "#C0544F" },
+          { name: "Amarillo",    hex: "#FBE648" },
+          { name: "Verde",       hex: "#559067" },
+          { name: "Azul",        hex: "#4B5BAC" },
+          { name: "Morado",      hex: "#645086" },
+          { name: "Gris",        hex: "#B6B3A9" },
+          { name: "Marr\u00f3n", hex: "#573D3D" },
+          { name: "Naranja",     hex: "#CF6942" }
         ]
       }
       /* Ejemplo para anadir otra paleta en el futuro:
       ,{
         id: "plusplus-pastel",
         name: "Plus-Plus Pastel",
+        badge: "Plus-Plus",
         colors: [
           { name: "Rosa",  hex: "#F4ACB7" },
           { name: "Menta", hex: "#9BF6FF" }
@@ -1024,9 +1019,9 @@
     const ZOOM_STEPS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 
     // --- Claves de almacenamiento local ---
-    const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v3";
+    const STORAGE_ACTIVE_PALETTE = "patronPlusPlus_activePalette_v4";
     const STORAGE_SAVED_PALETTES = "patronPlusPlus_savedPalettes_v3";
-    const STORAGE_COLOR_LIMITS   = "patronPlusPlus_colorLimits_v3";
+    const STORAGE_COLOR_LIMITS   = "patronPlusPlus_colorLimits_v4";
 
     // --- Estado ---
     let palette = loadActivePalette();
@@ -1610,7 +1605,6 @@
         const card = document.createElement("div");
         card.className = "color-card";
 
-        // Cuadro de color clicable: abre el selector nativo de color
         const swatchWrap = document.createElement("label");
         swatchWrap.className = "swatch-picker-wrap";
         swatchWrap.style.backgroundColor = colorObj.hex;
@@ -1633,7 +1627,6 @@
         hexEl.className = "color-hex";
         hexEl.textContent = colorObj.hex;
 
-        // Edicion inline del nombre al hacer clic sobre el nombre
         let editingName = false;
         nameEl.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1720,7 +1713,6 @@
           const oldName = palette[index].name;
           const newHex = normalizeHex(newRawHex);
 
-          // Si tenia nombre personalizado, se conserva; si era generico/hex, se actualiza
           const wasDefaultName = (oldName === oldHex) || (oldName === findKnownColorName(oldHex));
           const newName = wasDefaultName ? (findKnownColorName(newHex) || newHex) : oldName;
 
@@ -1798,7 +1790,6 @@
         paletteList.appendChild(card);
       });
 
-      // Casilla vacia con "+" al final del listado para anadir un nuevo color
       const addCard = document.createElement("label");
       addCard.className = "color-card add-color-card";
       addCard.title = "Pulsa para elegir y a\u00f1adir un color nuevo";
@@ -1815,7 +1806,7 @@
 
       const addInput = document.createElement("input");
       addInput.type = "color";
-      addInput.value = "#e07a5f";
+      addInput.value = "#cf6942";
       addInput.addEventListener("change", () => {
         const newHex = normalizeHex(addInput.value);
         if (palette.some((c) => c.hex === newHex)) {
@@ -1858,7 +1849,7 @@
       if (isBuiltin) {
         const badge = document.createElement("span");
         badge.className = "badge-builtin";
-        badge.textContent = "Integrada";
+        badge.textContent = item.badge || "Integrada";
         nameEl.appendChild(badge);
       }
 

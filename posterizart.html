@@ -495,7 +495,7 @@
     }
 
     .saved-palettes-box {
-      background: #fff;
+      background: #faf9f7;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
@@ -686,13 +686,9 @@
     }
 
     canvas#resultCanvas {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
       margin: auto;
       flex-shrink: 0;
-      object-fit: contain;
+      display: block;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
       background: #fff;
     }
@@ -999,7 +995,7 @@
   <main class="layout">
     <!-- Panel de Controles -->
     <aside class="panel">
-      <!-- 1. Imagen y Recorte -->
+      <!-- 1. Imagen y Recorte (abierta por defecto) -->
       <div class="section">
         <div class="section-header" data-collapse>
           <h2>1. Imagen y recorte</h2>
@@ -1023,92 +1019,110 @@
         </div>
       </div>
 
-      <!-- 2. Modo de Posterizado y Paleta -->
+      <!-- 2. Metodo de Reduccion de Color (abierta por defecto) -->
       <div class="section">
         <div class="section-header" data-collapse>
-          <h2>2. Posterizado y paleta</h2>
+          <h2>2. M&eacute;todo de reducci&oacute;n de color</h2>
           <div class="section-header-right">
             <span class="collapse-chevron">&#9662;</span>
           </div>
         </div>
         <div class="section-body">
           <div class="select-group">
-            <label for="modeSelect">M&eacute;todo de reducci&oacute;n de color</label>
+            <label for="modeSelect">Modo de cuantizaci&oacute;n</label>
             <select id="modeSelect">
-              <option value="levels" selected>Niveles por canal (RGB cl&aacute;sico)</option>
-              <option value="auto-palette">Paleta autom&aacute;tica (colores dominantes)</option>
+              <option value="auto-palette" selected>Paleta autom&aacute;tica (colores dominantes)</option>
+              <option value="cmyk">Niveles por canal (CMYK)</option>
               <option value="custom-palette">Paleta pict&oacute;rica / personalizada</option>
             </select>
           </div>
 
-          <!-- Subpanel: Niveles RGB -->
-          <div id="levelsBox" class="sub-box">
-            <div class="sliders-box" style="margin-top: 0;">
-              <div class="fine-slider">
-                <div class="fine-slider-head">
-                  <span class="slider-label">Niveles por canal</span>
-                  <div class="fine-stepper">
-                    <button type="button" class="step-btn" data-step-target="levelsSlider" data-delta="-1">&minus;</button>
-                    <span class="slider-val" id="valLevels">4</span>
-                    <button type="button" class="step-btn" data-step-target="levelsSlider" data-delta="1">+</button>
-                  </div>
-                </div>
-                <input type="range" id="levelsSlider" min="2" max="16" step="1" value="4" data-default="4" />
-              </div>
-            </div>
-            <p class="helper-text">
-              Divide cada canal en escalones uniformes. Valores bajos (2&ndash;5) crean bloques gr&aacute;ficos muy marcados.
-            </p>
-          </div>
-
-          <!-- Subpanel: Paleta Automatica -->
-          <div id="autoPaletteBox" class="sub-box" style="display: none;">
+          <!-- Subpanel: Paleta Automatica (por defecto: 4 colores) -->
+          <div id="autoPaletteBox" class="sub-box">
             <div class="sliders-box" style="margin-top: 0;">
               <div class="fine-slider">
                 <div class="fine-slider-head">
                   <span class="slider-label">N.&ordm; de colores</span>
                   <div class="fine-stepper">
                     <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="-1">&minus;</button>
-                    <span class="slider-val" id="valAutoColors">8</span>
+                    <span class="slider-val" id="valAutoColors">4</span>
                     <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="1">+</button>
                   </div>
                 </div>
-                <input type="range" id="autoColorsSlider" min="2" max="24" step="1" value="8" data-default="8" />
+                <input type="range" id="autoColorsSlider" min="2" max="24" step="1" value="4" data-default="4" />
               </div>
             </div>
             <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <span class="helper-text" style="margin-top: 0;">Extrae los tonos clave de la imagen.</span>
               <button type="button" class="btn-small" id="promoteAutoBtn" disabled style="white-space: nowrap;">
-                Editar paleta
+                Pasar a paleta
               </button>
             </div>
           </div>
 
-          <!-- Subpanel: Paleta Personalizada -->
-          <div id="customPaletteBox" class="sub-box" style="display: none;">
-            <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
-              Pulsa el cuadro para cambiar un tono o el nombre para editarlo. Usa <strong>+</strong> para a&ntilde;adir otro.
-            </p>
-            <div id="paletteList" class="palette-grid"></div>
-
-            <div class="saved-palettes-box">
-              <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas pict&oacute;ricas y guardadas</label>
-              <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-                <input type="text" id="paletteNameInput" placeholder="Guardar paleta actual..." />
-                <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
-                  Guardar
-                </button>
+          <!-- Subpanel: Niveles CMYK -->
+          <div id="cmykBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Niveles por tinta (CMYK)</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="cmykLevelsSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valCmykLevels">4</span>
+                    <button type="button" class="step-btn" data-step-target="cmykLevelsSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="cmykLevelsSlider" min="2" max="12" step="1" value="4" data-default="4" />
               </div>
-              <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+            </div>
+            <p class="helper-text">
+              Separa la imagen en tintas de imprenta (Cian, Magenta, Amarillo y Negro). Con 2 niveles genera serigraf&iacute;a pura.
+            </p>
+          </div>
+
+          <!-- Subpanel: Aviso cuando usa paleta personalizada -->
+          <div id="customModeNoteBox" class="sub-box" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="helper-text" style="margin-top: 0;">Usando los colores configurados en el bloque <strong>3. Paletas</strong>.</span>
+              <button type="button" class="btn-small" id="openPalettesSectionBtn" style="white-space: nowrap;">
+                Abrir paletas
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 3. Suavizado, Filtros y Contornos -->
-      <div class="section">
+      <!-- 3. Paletas pictoricas y personalizadas (minimizada por defecto) -->
+      <div id="palettesSection" class="section collapsed">
         <div class="section-header" data-collapse>
-          <h2>3. Filtros, suavizado y contornos</h2>
+          <h2>3. Paletas pict&oacute;ricas y personalizadas</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
+            Pulsa el cuadro para cambiar un tono o el nombre para editarlo. Usa <strong>+</strong> para a&ntilde;adir otro.
+          </p>
+          <div id="paletteList" class="palette-grid"></div>
+
+          <div class="saved-palettes-box">
+            <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas predefinidas y guardadas</label>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <input type="text" id="paletteNameInput" placeholder="Guardar paleta actual..." />
+              <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
+                Guardar
+              </button>
+            </div>
+            <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Suavizado, Filtros y Contornos (minimizada por defecto) -->
+      <div class="section collapsed">
+        <div class="section-header" data-collapse>
+          <h2>4. Filtros, suavizado y contornos</h2>
           <div class="section-header-right">
             <button type="button" class="btn-small" id="resetSmoothBtn">Restablecer</button>
             <span class="collapse-chevron">&#9662;</span>
@@ -1216,10 +1230,10 @@
         </div>
       </div>
 
-      <!-- 4. Ajuste Manual de Color -->
-      <div class="section">
+      <!-- 5. Ajuste Manual de Color (minimizada por defecto) -->
+      <div class="section collapsed">
         <div class="section-header" data-collapse>
-          <h2>4. Ajuste previo de color</h2>
+          <h2>5. Ajuste previo de color</h2>
           <div class="section-header-right">
             <button type="button" class="btn-small" id="resetAdjustBtn">Restablecer</button>
             <span class="collapse-chevron">&#9662;</span>
@@ -1271,10 +1285,10 @@
         </div>
       </div>
 
-      <!-- 5. Resolucion de salida -->
-      <div class="section">
+      <!-- 6. Resolucion de salida (minimizada por defecto) -->
+      <div class="section collapsed">
         <div class="section-header" data-collapse>
-          <h2>5. Resoluci&oacute;n de salida</h2>
+          <h2>6. Resoluci&oacute;n de salida</h2>
           <div class="section-header-right">
             <span class="collapse-chevron">&#9662;</span>
           </div>
@@ -1468,16 +1482,16 @@
         name: "Plus-Plus Basic (10 colores)",
         badge: "Plus-Plus",
         colors: [
-          { name: "Negro",       hex: "#000000" },
-          { name: "Blanco",      hex: "#FFFFFF" },
-          { name: "Rojo",        hex: "#FF0000" },
-          { name: "Amarillo",    hex: "#FFFF00" },
-          { name: "Verde",       hex: "#008000" },
-          { name: "Azul",        hex: "#0000FF" },
-          { name: "Morado",      hex: "#800080" },
-          { name: "Gris",        hex: "#808080" },
-          { name: "Marr\u00f3n", hex: "#A52A2A" },
-          { name: "Naranja",     hex: "#FF8C00" }
+          { name: "Negro",       hex: "#332E32" },
+          { name: "Blanco",      hex: "#F2EFEE" },
+          { name: "Rojo",        hex: "#C0544F" },
+          { name: "Amarillo",    hex: "#FBE648" },
+          { name: "Verde",       hex: "#559067" },
+          { name: "Azul",        hex: "#4B5BAC" },
+          { name: "Morado",      hex: "#645086" },
+          { name: "Gris",        hex: "#B6B3A9" },
+          { name: "Marr\u00f3n", hex: "#573D3D" },
+          { name: "Naranja",     hex: "#CF6942" }
         ]
       },
       {
@@ -1589,8 +1603,7 @@
     let posterImageData = null;
     let originalCropImageData = null;
 
-    // Estado de reemplazo de colores en tarjetas Pantone
-    let colorOverrides = new Map(); // origHex -> newHex
+    let colorOverrides = new Map();
     let lastRenderState = null;
     let activeEditorOrigHex = null;
     let lastProcessMs = 0;
@@ -1604,14 +1617,17 @@
     const resetCropBtn = document.getElementById("resetCropBtn");
 
     const modeSelect = document.getElementById("modeSelect");
-    const levelsBox = document.getElementById("levelsBox");
     const autoPaletteBox = document.getElementById("autoPaletteBox");
-    const customPaletteBox = document.getElementById("customPaletteBox");
-    const levelsSlider = document.getElementById("levelsSlider");
-    const valLevels = document.getElementById("valLevels");
+    const cmykBox = document.getElementById("cmykBox");
+    const customModeNoteBox = document.getElementById("customModeNoteBox");
+    const openPalettesSectionBtn = document.getElementById("openPalettesSectionBtn");
+    const palettesSection = document.getElementById("palettesSection");
+
     const autoColorsSlider = document.getElementById("autoColorsSlider");
     const valAutoColors = document.getElementById("valAutoColors");
     const promoteAutoBtn = document.getElementById("promoteAutoBtn");
+    const cmykLevelsSlider = document.getElementById("cmykLevelsSlider");
+    const valCmykLevels = document.getElementById("valCmykLevels");
 
     const paletteList = document.getElementById("paletteList");
     const paletteNameInput = document.getElementById("paletteNameInput");
@@ -1688,6 +1704,11 @@
       });
     });
 
+    openPalettesSectionBtn.addEventListener("click", () => {
+      palettesSection.classList.remove("collapsed");
+      palettesSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
     // --- Steppers +/- y doble clic ---
     document.querySelectorAll(".step-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1700,7 +1721,7 @@
         const next = Math.max(min, Math.min(max, Math.round((current + delta) * 100) / 100));
         if (next !== current) {
           slider.value = next;
-          scheduleLiveUpdate();
+          scheduleLiveUpdate(slider.id.startsWith("edge"));
         }
       });
     });
@@ -1709,7 +1730,7 @@
       slider.addEventListener("dblclick", () => {
         if (slider.dataset.default !== undefined) {
           slider.value = slider.dataset.default;
-          scheduleLiveUpdate();
+          scheduleLiveUpdate(slider.id.startsWith("edge"));
         }
       });
     });
@@ -1740,7 +1761,7 @@
       if (loadedImage) renderPosterized();
     });
 
-    // --- Utilidades de color, HSL y nombre Pantone ---
+    // --- Utilidades de color, HSL, CMYK y nombre Pantone ---
     function clamp(val, min = 0, max = 255) {
       return Math.max(min, Math.min(max, val));
     }
@@ -1813,6 +1834,33 @@
         r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
         g: Math.round(hue2rgb(p, q, h) * 255),
         b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+      };
+    }
+
+    function quantizeCmykRgb(r, g, b, step) {
+      const rn = clamp(r) / 255;
+      const gn = clamp(g) / 255;
+      const bn = clamp(b) / 255;
+
+      const k = 1 - Math.max(rn, gn, bn);
+      let c = 0, m = 0, y = 0;
+      if (k < 0.9999) {
+        const inv = 1 / (1 - k);
+        c = (1 - rn - k) * inv;
+        m = (1 - gn - k) * inv;
+        y = (1 - bn - k) * inv;
+      }
+
+      const cq = Math.min(1, Math.max(0, Math.round(c / step) * step));
+      const mq = Math.min(1, Math.max(0, Math.round(m / step) * step));
+      const yq = Math.min(1, Math.max(0, Math.round(y / step) * step));
+      const kq = Math.min(1, Math.max(0, Math.round(k / step) * step));
+
+      const oneMinusK = 1 - kq;
+      return {
+        r: Math.round(255 * (1 - cq) * oneMinusK),
+        g: Math.round(255 * (1 - mq) * oneMinusK),
+        b: Math.round(255 * (1 - yq) * oneMinusK)
       };
     }
 
@@ -1891,9 +1939,9 @@
     // --- Visibilidad de controles ---
     function updateModeVisibility() {
       const mode = modeSelect.value;
-      levelsBox.style.display = mode === "levels" ? "block" : "none";
       autoPaletteBox.style.display = mode === "auto-palette" ? "block" : "none";
-      customPaletteBox.style.display = mode === "custom-palette" ? "block" : "none";
+      cmykBox.style.display = mode === "cmyk" ? "block" : "none";
+      customModeNoteBox.style.display = mode === "custom-palette" ? "block" : "none";
     }
 
     function updateFilterVisibility() {
@@ -1907,6 +1955,9 @@
       colorOverrides.clear();
       closeColorEditor();
       updateModeVisibility();
+      if (modeSelect.value === "custom-palette") {
+        palettesSection.classList.remove("collapsed");
+      }
       if (loadedImage) renderPosterized();
     });
 
@@ -2185,7 +2236,14 @@
       renderPosterized();
     });
 
-    // --- Paleta personalizada ---
+    // --- Paleta personalizada (bloque 3) ---
+    function activateCustomPaletteMode() {
+      if (modeSelect.value !== "custom-palette") {
+        modeSelect.value = "custom-palette";
+        updateModeVisibility();
+      }
+    }
+
     function renderPalette() {
       paletteList.innerHTML = "";
 
@@ -2270,8 +2328,9 @@
           nameEl.textContent = newName;
           hexEl.textContent = newHex;
           saveActivePalette();
+          activateCustomPaletteMode();
 
-          if (loadedImage && modeSelect.value === "custom-palette" && !editRaf) {
+          if (loadedImage && !editRaf) {
             editRaf = true;
             requestAnimationFrame(() => {
               editRaf = false;
@@ -2289,7 +2348,8 @@
           palette.splice(index, 1);
           saveActivePalette();
           renderPalette();
-          if (loadedImage && modeSelect.value === "custom-palette") renderPosterized();
+          activateCustomPaletteMode();
+          if (loadedImage) renderPosterized();
         });
 
         card.appendChild(swatchWrap);
@@ -2324,7 +2384,8 @@
         palette.push({ name: newHex, hex: newHex });
         saveActivePalette();
         renderPalette();
-        if (loadedImage && modeSelect.value === "custom-palette") renderPosterized();
+        activateCustomPaletteMode();
+        if (loadedImage) renderPosterized();
       });
 
       addCard.appendChild(plusBox);
@@ -2377,6 +2438,7 @@
         palette = normalizeColorList(item.colors);
         saveActivePalette();
         renderPalette();
+        activateCustomPaletteMode();
         if (loadedImage) renderPosterized();
       });
       actions.appendChild(loadBtn);
@@ -2441,6 +2503,7 @@
       renderPalette();
       modeSelect.value = "custom-palette";
       updateModeVisibility();
+      palettesSection.classList.remove("collapsed");
       if (loadedImage) renderPosterized();
     });
 
@@ -2973,7 +3036,6 @@
       posterImageData = outImgData;
       resultCanvas.width = outW;
       resultCanvas.height = outH;
-      resultCanvas.style.aspectRatio = `${outW} / ${outH}`;
       ctx.putImageData(posterImageData, 0, 0);
 
       hasResult = true;
@@ -3033,14 +3095,13 @@
       const despecklePasses = parseInt(despeckleSlider.value, 10) || 0;
 
       let palRgbs = null;
-      let levels = 4;
-      let step = 85;
+      let cmykStep = 1 / 3;
 
-      if (mode === "levels") {
-        levels = Math.max(2, parseInt(levelsSlider.value, 10) || 4);
-        step = 255 / (levels - 1);
+      if (mode === "cmyk") {
+        const levels = Math.max(2, parseInt(cmykLevelsSlider.value, 10) || 4);
+        cmykStep = 1 / (levels - 1);
       } else if (mode === "auto-palette") {
-        const k = Math.max(2, parseInt(autoColorsSlider.value, 10) || 8);
+        const k = Math.max(2, parseInt(autoColorsSlider.value, 10) || 4);
         palRgbs = extractAutoPalette(buf, outW, outH, k);
         lastAutoPalette = palRgbs;
         promoteAutoBtn.disabled = false;
@@ -3049,12 +3110,8 @@
       }
 
       const quantizeFn = (r, g, b) => {
-        if (mode === "levels") {
-          return {
-            r: clamp(Math.round(r / step) * step),
-            g: clamp(Math.round(g / step) * step),
-            b: clamp(Math.round(b / step) * step)
-          };
+        if (mode === "cmyk") {
+          return quantizeCmykRgb(r, g, b, cmykStep);
         }
         return palRgbs[findClosestPaletteColor(r, g, b, palRgbs)];
       };
@@ -3066,9 +3123,7 @@
       if (filter !== "halftone-dots" && filter !== "halftone-lines") {
         baseRgba = new Uint8ClampedArray(outW * outH * 4);
 
-        if (mode === "levels") {
-          const qVal = (val) => clamp(Math.round(val / step) * step);
-
+        if (mode === "cmyk") {
           if (filter === "floyd-steinberg" || filter === "atkinson") {
             const work = new Float32Array(buf);
             const addErr = (x, y, er, eg, eb, w) => {
@@ -3083,12 +3138,12 @@
               for (let x = 0; x < outW; x++) {
                 const i = (y * outW + x) * 3;
                 const oR = work[i], oG = work[i + 1], oB = work[i + 2];
-                const nR = qVal(oR), nG = qVal(oG), nB = qVal(oB);
+                const q = quantizeCmykRgb(oR, oG, oB, cmykStep);
 
                 const p = (y * outW + x) * 4;
-                baseRgba[p] = nR; baseRgba[p + 1] = nG; baseRgba[p + 2] = nB; baseRgba[p + 3] = 255;
+                baseRgba[p] = q.r; baseRgba[p + 1] = q.g; baseRgba[p + 2] = q.b; baseRgba[p + 3] = 255;
 
-                const er = oR - nR, eg = oG - nG, eb = oB - nB;
+                const er = oR - q.r, eg = oG - q.g, eb = oB - q.b;
                 if (filter === "floyd-steinberg") {
                   addErr(x + 1, y,     er, eg, eb, 7 / 16);
                   addErr(x - 1, y + 1, er, eg, eb, 3 / 16);
@@ -3105,18 +3160,17 @@
               }
             }
           } else {
+            const bayerAmp = cmykStep * 255 * 0.85;
             for (let y = 0; y < outH; y++) {
               for (let x = 0; x < outW; x++) {
                 const i = (y * outW + x) * 3;
                 let bias = 0;
                 if (filter === "bayer") {
-                  bias = ((BAYER_4X4[y & 3][x & 3] + 0.5) / 16 - 0.5) * step * 0.9;
+                  bias = ((BAYER_4X4[y & 3][x & 3] + 0.5) / 16 - 0.5) * bayerAmp;
                 }
+                const q = quantizeCmykRgb(buf[i] + bias, buf[i + 1] + bias, buf[i + 2] + bias, cmykStep);
                 const p = (y * outW + x) * 4;
-                baseRgba[p]     = qVal(buf[i] + bias);
-                baseRgba[p + 1] = qVal(buf[i + 1] + bias);
-                baseRgba[p + 2] = qVal(buf[i + 2] + bias);
-                baseRgba[p + 3] = 255;
+                baseRgba[p] = q.r; baseRgba[p + 1] = q.g; baseRgba[p + 2] = q.b; baseRgba[p + 3] = 255;
               }
             }
             if (filter === "none" && despecklePasses > 0) {
@@ -3522,8 +3576,8 @@
 
     // --- Sliders en tiempo real ---
     function syncSliderLabels() {
-      valLevels.textContent = levelsSlider.value;
       valAutoColors.textContent = autoColorsSlider.value;
+      valCmykLevels.textContent = cmykLevelsSlider.value;
       valHalftoneSize.textContent = `${halftoneSizeSlider.value} px`;
       valPreBlur.textContent = preBlurSlider.value;
       valDespeckle.textContent = despeckleSlider.value;
@@ -3547,8 +3601,8 @@
     }
 
     [
-      levelsSlider,
       autoColorsSlider,
+      cmykLevelsSlider,
       halftoneSizeSlider,
       preBlurSlider,
       despeckleSlider,
@@ -3581,35 +3635,27 @@
       if (loadedImage) renderPosterized();
     });
 
-    // --- Zoom ---
+    // --- Zoom consistente en todas las proporciones y recortes ---
     function applyCanvasZoom() {
-      if (!hasResult) return;
+      if (!hasResult || !resultCanvas.width || !resultCanvas.height) return;
 
-      if (zoomFactor === 1) {
-        canvasContainer.classList.remove("zoomed");
-        resultCanvas.style.width = "";
-        resultCanvas.style.height = "";
-        resultCanvas.style.maxWidth = "100%";
-        resultCanvas.style.maxHeight = "100%";
-      } else {
-        if (zoomFactor > 1) {
-          canvasContainer.classList.add("zoomed");
-        } else {
-          canvasContainer.classList.remove("zoomed");
-        }
+      const cs = getComputedStyle(canvasContainer);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const maxW = Math.max(120, canvasContainer.clientWidth - padX);
+      const maxH = Math.max(120, canvasContainer.clientHeight - padY);
 
-        const pad = 28;
-        const maxW = Math.max(120, canvasContainer.clientWidth - pad);
-        const maxH = Math.max(120, canvasContainer.clientHeight - pad);
-        const fitScale = Math.min(maxW / resultCanvas.width, maxH / resultCanvas.height);
-        const targetW = Math.max(24, Math.round(resultCanvas.width * fitScale * zoomFactor));
-        const targetH = Math.max(24, Math.round(resultCanvas.height * fitScale * zoomFactor));
+      const fitScale = Math.min(maxW / resultCanvas.width, maxH / resultCanvas.height);
+      const targetW = Math.max(24, Math.round(resultCanvas.width * fitScale * zoomFactor));
+      const targetH = Math.max(24, Math.round(resultCanvas.height * fitScale * zoomFactor));
 
-        resultCanvas.style.maxWidth = "none";
-        resultCanvas.style.maxHeight = "none";
-        resultCanvas.style.width = `${targetW}px`;
-        resultCanvas.style.height = `${targetH}px`;
-      }
+      const needsScroll = targetW > maxW + 1 || targetH > maxH + 1;
+      canvasContainer.classList.toggle("zoomed", needsScroll);
+
+      resultCanvas.style.maxWidth = "none";
+      resultCanvas.style.maxHeight = "none";
+      resultCanvas.style.width = `${targetW}px`;
+      resultCanvas.style.height = `${targetH}px`;
 
       zoomResetBtn.textContent = `${Math.round(zoomFactor * 100)}%`;
       zoomOutBtn.disabled = zoomFactor <= ZOOM_STEPS[0];
@@ -3651,7 +3697,7 @@
     }, { passive: false });
 
     window.addEventListener("resize", () => {
-      if (hasResult && zoomFactor !== 1) applyCanvasZoom();
+      if (hasResult) applyCanvasZoom();
       if (activeEditorOrigHex) closeColorEditor();
     });
 
