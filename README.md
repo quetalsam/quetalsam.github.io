@@ -222,10 +222,10 @@
         <span class="snes-btn-arrow">↗</span>
       </a>
 
-      <a class="snes-btn btn-red" href="https://quetalsam.github.io" target="_blank" rel="noopener">
+      <a class="snes-btn btn-red" href="https://aistudio.google.com" target="_blank" rel="noopener">
         <span class="snes-btn-left">
-          <span class="snes-dot dotrg"></span>
-          <span>En obras de mejora</span>
+          <span class="snes-dot dot-r"></span>
+          <span>Aistudio</span>
         </span>
         <span class="snes-btn-arrow">↗</span>
       </a>
