@@ -202,15 +202,15 @@
     </div>
 
     <div class="snes-links">
-      <a class="snes-btn btn-blue" href="https://quetalsam.github.io/pixelart">
+      <a class="snes-btn btn-blue" href="https://quetalsam.github.io/indexart">
         <span class="snes-btn-left">
           <span class="snes-dot dot-b"></span>
-          <span>pixelart</span>
+          <span>cOlore daedit992</span>
         </span>
         <span class="snes-btn-arrow">→</span>
       </a>
 
-      <a class="snes-btn btn-yellow" href="https://quetalsam.github.io/posterizart">
+      <a class="snes-btn btn-yellow" href="https://quetalsam.github.io/indexart">
         <span class="snes-btn-left">
           <span class="snes-dot dot-y"></span>
           <span>posterizart</span>
