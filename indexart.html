@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudio de Posterizado y Patr&oacute;n Plus-Plus</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header>
+    <h1>&#127912; Estudio de Posterizado &amp; Patr&oacute;n Plus-Plus</h1>
+    <p>Carga y recorta tu imagen, ajusta su din&aacute;mica de valores y elige entre posterizado art&iacute;stico o patr&oacute;n de fichas.</p>
+  </header>
+
+  <main class="layout">
+    <!-- Panel de Controles -->
+    <aside class="panel">
+      <!-- 1. Imagen y Recorte (expandido por defecto) -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>1. Imagen y recorte</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div id="leftDropZone" class="left-drop-zone">
+            <input type="file" id="imageInput" accept="image/*" />
+            <div id="cropWrapper" class="crop-wrapper">
+              <canvas id="cropCanvas"></canvas>
+              <div class="crop-toolbar">
+                <span class="crop-info">Arrastra las esquinas o suelta otra imagen aqu&iacute;.</span>
+                <button type="button" class="btn-small" id="resetCropBtn" style="white-space: nowrap;">
+                  Imagen completa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Reduccion de color e Histograma (expandido por defecto) -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>2. Reducci&oacute;n de color e histograma</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="histogram-box">
+            <div class="histogram-head">
+              <span class="histogram-title">HISTOGRAMA DE VALORES</span>
+              <button type="button" class="btn-small" id="resetLevelsBtn" style="padding: 2px 7px; font-size: 0.72rem;" title="Restablecer rango 0% - 100%">
+                0&ndash;100%
+              </button>
+            </div>
+
+            <div class="histogram-canvas-wrap">
+              <canvas id="histogramCanvas" width="512" height="96"></canvas>
+            </div>
+
+            <div id="histTrack" class="hist-stops-track" title="Arrastra los tiradores para ajustar sombras (negros) y luces (blancos)">
+              <div class="hist-track-rail"></div>
+              <div id="histRangeFill" class="hist-track-range"></div>
+              <button type="button" id="histStopMin" class="hist-stop-handle" role="slider" aria-label="Sombras (punto negro)" aria-valuemin="0" aria-valuemax="98" aria-valuenow="0" title="Sombras / Punto negro">
+                <svg viewBox="0 0 18 22" width="16" height="20">
+                  <path d="M9 1 L16 7 V19 Q16 21 14 21 H4 Q2 21 2 19 V7 Z" class="handle-outer"/>
+                  <rect x="5" y="9" width="8" height="8" rx="1.5" class="handle-inner-dark"/>
+                </svg>
+              </button>
+              <button type="button" id="histStopMax" class="hist-stop-handle" role="slider" aria-label="Luces (punto blanco)" aria-valuemin="2" aria-valuemax="100" aria-valuenow="100" title="Luces / Punto blanco">
+                <svg viewBox="0 0 18 22" width="16" height="20">
+                  <path d="M9 1 L16 7 V19 Q16 21 14 21 H4 Q2 21 2 19 V7 Z" class="handle-outer"/>
+                  <rect x="5" y="9" width="8" height="8" rx="1.5" class="handle-inner-light"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="hist-inputs-row">
+              <div class="hist-input-group">
+                <label for="blackPointInput">Sombras (negros)</label>
+                <div class="hist-num-wrap">
+                  <span class="hist-dot dark"></span>
+                  <input type="number" id="blackPointInput" min="0" max="98" step="1" value="0" />
+                  <span class="hist-unit">%</span>
+                </div>
+              </div>
+              <div class="hist-input-group">
+                <label for="whitePointInput">Luces (blancos)</label>
+                <div class="hist-num-wrap">
+                  <span class="hist-dot light"></span>
+                  <input type="number" id="whitePointInput" min="2" max="100" step="1" value="100" />
+                  <span class="hist-unit">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="histogram-stats" id="histogramStats">
+              <span>Sombras: <strong>&mdash;</strong></span>
+              <span>Medios: <strong>&mdash;</strong></span>
+              <span>Luces: <strong>&mdash;</strong></span>
+            </div>
+          </div>
+
+          <div class="select-group">
+            <label for="modeSelect">M&eacute;todo de cuantizaci&oacute;n</label>
+            <select id="modeSelect">
+              <option value="auto-palette" selected>Paleta autom&aacute;tica (colores dominantes)</option>
+              <option value="cmyk">Niveles por canal (CMYK)</option>
+              <option value="custom-palette">Paleta pict&oacute;rica / Plus-Plus</option>
+            </select>
+          </div>
+
+          <div id="autoPaletteBox" class="sub-box">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">N.&ordm; de colores</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valAutoColors">4</span>
+                    <button type="button" class="step-btn" data-step-target="autoColorsSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="autoColorsSlider" min="2" max="24" step="1" value="4" data-default="4" />
+              </div>
+            </div>
+            <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="helper-text" style="margin-top: 0;">Extrae los tonos clave de la imagen.</span>
+              <button type="button" class="btn-small" id="promoteAutoBtn" disabled style="white-space: nowrap;">
+                Pasar a paleta
+              </button>
+            </div>
+          </div>
+
+          <div id="cmykBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Niveles por tinta (CMYK)</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="cmykLevelsSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valCmykLevels">4</span>
+                    <button type="button" class="step-btn" data-step-target="cmykLevelsSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="cmykLevelsSlider" min="2" max="12" step="1" value="4" data-default="4" />
+              </div>
+            </div>
+            <p class="helper-text">
+              Separa la imagen en Cian, Magenta, Amarillo y Negro. Con 2 niveles genera serigraf&iacute;a pura.
+            </p>
+          </div>
+
+          <div id="customModeNoteBox" class="sub-box" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span class="helper-text" style="margin-top: 0;">Usando los colores del bloque <strong>3. Paletas</strong>.</span>
+              <button type="button" class="btn-small" id="openPalettesSectionBtn" style="white-space: nowrap;">
+                Abrir paletas
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Paletas y stock de fichas (colapsado por defecto) -->
+      <div id="palettesSection" class="section collapsed">
+        <div class="section-header" data-collapse>
+          <h2>3. Paletas y stock de fichas</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
+            Pulsa el cuadro para cambiar tono, el nombre para editarlo y la casilla derecha para el stock (opcional).
+          </p>
+          <div id="paletteList" class="palette-grid"></div>
+
+          <div class="bulk-limit-row">
+            <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Stock todos:</span>
+            <input type="number" id="bulkLimitInput" value="170" min="0" />
+            <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
+            <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin l&iacute;mite (&infin;)">&infin; Todos</button>
+          </div>
+
+          <div class="saved-palettes-box">
+            <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas predefinidas y guardadas</label>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <input type="text" id="paletteNameInput" placeholder="Guardar paleta actual..." />
+              <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
+                Guardar
+              </button>
+            </div>
+            <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Ajuste manual de color + Matiz (colapsado por defecto) -->
+      <div class="section collapsed">
+        <div class="section-header" data-collapse>
+          <h2>4. Ajuste manual de color</h2>
+          <div class="section-header-right">
+            <button type="button" class="btn-small" id="resetAdjustBtn">Restablecer</button>
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <label class="checkbox-row" style="margin-top: 0; margin-bottom: 10px;">
+            <input type="checkbox" id="autoEnhance" />
+            Realce autom&aacute;tico de contraste
+          </label>
+          <div class="sliders-box" style="margin-top: 0;">
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Brillo</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjBrightness" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valBrightness">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjBrightness" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjBrightness" min="-100" max="100" step="1" value="0" data-default="0" />
+            </div>
+
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Contraste</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjContrast" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valContrast">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjContrast" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjContrast" min="-60" max="100" step="1" value="0" data-default="0" />
+            </div>
+
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Saturaci&oacute;n</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjSaturation" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valSaturation">0</span>
+                  <button type="button" class="step-btn" data-step-target="adjSaturation" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjSaturation" min="-100" max="150" step="1" value="0" data-default="0" />
+            </div>
+
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Matiz (tono)</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="adjHue" data-delta="-5">&minus;</button>
+                  <span class="slider-val" id="valHue">0&deg;</span>
+                  <button type="button" class="step-btn" data-step-target="adjHue" data-delta="5">+</button>
+                </div>
+              </div>
+              <input type="range" id="adjHue" min="-180" max="180" step="1" value="0" data-default="0" />
+            </div>
+          </div>
+          <p class="helper-text">Consejo: haz doble clic en cualquier deslizador para volver a su valor base.</p>
+        </div>
+      </div>
+
+      <!-- 5. Filtros, suavizado y contornos (colapsado por defecto) -->
+      <div class="section collapsed">
+        <div class="section-header" data-collapse>
+          <h2>5. Filtros, suavizado y contornos</h2>
+          <div class="section-header-right">
+            <button type="button" class="btn-small" id="resetSmoothBtn">Restablecer</button>
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="sliders-box" style="margin-top: 0;">
+            <div class="fine-slider">
+              <div class="fine-slider-head">
+                <span class="slider-label">Suavizado previo</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="preBlurSlider" data-delta="-0.5">&minus;</button>
+                  <span class="slider-val" id="valPreBlur">1.5</span>
+                  <button type="button" class="step-btn" data-step-target="preBlurSlider" data-delta="0.5">+</button>
+                </div>
+              </div>
+              <input type="range" id="preBlurSlider" min="0" max="10" step="0.5" value="1.5" data-default="1.5" />
+            </div>
+
+            <div class="fine-slider" id="despeckleGroup">
+              <div class="fine-slider-head">
+                <span class="slider-label">Limpiar bordes (despeckle)</span>
+                <div class="fine-stepper">
+                  <button type="button" class="step-btn" data-step-target="despeckleSlider" data-delta="-1">&minus;</button>
+                  <span class="slider-val" id="valDespeckle">1</span>
+                  <button type="button" class="step-btn" data-step-target="despeckleSlider" data-delta="1">+</button>
+                </div>
+              </div>
+              <input type="range" id="despeckleSlider" min="0" max="3" step="1" value="1" data-default="1" />
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-top: 12px;">
+            <input type="checkbox" id="edgeOutlineCheck" />
+            Trazar contornos oscuros (estilo c&oacute;mic)
+          </label>
+
+          <div id="edgeControlsBox" class="sub-box" style="display: none;">
+            <div class="sliders-box" style="margin-top: 0;">
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Sensibilidad de borde</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeSensitivitySlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valEdgeSensitivity">65</span>
+                    <button type="button" class="step-btn" data-step-target="edgeSensitivitySlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeSensitivitySlider" min="10" max="100" step="1" value="65" data-default="65" />
+              </div>
+
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Grosor de l&iacute;nea</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeThicknessSlider" data-delta="-1">&minus;</button>
+                    <span class="slider-val" id="valEdgeThickness">2 px</span>
+                    <button type="button" class="step-btn" data-step-target="edgeThicknessSlider" data-delta="1">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeThicknessSlider" min="1" max="5" step="1" value="2" data-default="2" />
+              </div>
+
+              <div class="fine-slider">
+                <div class="fine-slider-head">
+                  <span class="slider-label">Opacidad de tinta</span>
+                  <div class="fine-stepper">
+                    <button type="button" class="step-btn" data-step-target="edgeStrengthSlider" data-delta="-5">&minus;</button>
+                    <span class="slider-val" id="valEdgeStrength">90%</span>
+                    <button type="button" class="step-btn" data-step-target="edgeStrengthSlider" data-delta="5">+</button>
+                  </div>
+                </div>
+                <input type="range" id="edgeStrengthSlider" min="10" max="100" step="5" value="90" data-default="90" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Modo de salida con pestanas -->
+      <div class="section">
+        <div class="section-header" data-collapse>
+          <h2>6. Modo de salida</h2>
+          <div class="section-header-right">
+            <span class="collapse-chevron">&#9662;</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="output-tabs" role="tablist" aria-label="Modo de salida">
+            <button type="button" class="output-tab active" data-output-tab="poster" role="tab" aria-selected="true">
+              Posterizar (HD)
+            </button>
+            <button type="button" class="output-tab" data-output-tab="pixel" role="tab" aria-selected="false">
+              Pixelado (Plus-Plus)
+            </button>
+          </div>
+
+          <!-- Pestana 1: Posterizar (HD) -->
+          <div id="tabPanelPoster" class="tab-panel">
+            <div class="select-group">
+              <label for="filterSelect">Trama y difuminado art&iacute;stico</label>
+              <select id="filterSelect">
+                <option value="none" selected>Ninguno (regiones planas)</option>
+                <option value="halftone-dots">Halftone: Puntos (Pop Art)</option>
+                <option value="halftone-lines">Halftone: L&iacute;neas (grabado)</option>
+                <option value="bayer">Trama Bayer 4&times;4 (retro)</option>
+                <option value="floyd-steinberg">Difuminado Floyd-Steinberg</option>
+                <option value="atkinson">Difuminado Atkinson (alto contraste)</option>
+              </select>
+            </div>
+
+            <div id="halftoneSizeBox" class="sub-box" style="display: none;">
+              <div class="sliders-box" style="margin-top: 0;">
+                <div class="fine-slider">
+                  <div class="fine-slider-head">
+                    <span class="slider-label">Tama&ntilde;o de celda halftone</span>
+                    <div class="fine-stepper">
+                      <button type="button" class="step-btn" data-step-target="halftoneSizeSlider" data-delta="-1">&minus;</button>
+                      <span class="slider-val" id="valHalftoneSize">9 px</span>
+                      <button type="button" class="step-btn" data-step-target="halftoneSizeSlider" data-delta="1">+</button>
+                    </div>
+                  </div>
+                  <input type="range" id="halftoneSizeSlider" min="4" max="24" step="1" value="9" data-default="9" />
+                </div>
+              </div>
+            </div>
+
+            <div class="select-group">
+              <label for="resolutionSelect">Resoluci&oacute;n m&aacute;xima (lado mayor)</label>
+              <select id="resolutionSelect">
+                <option value="800">800 px (muy r&aacute;pido)</option>
+                <option value="1200" selected>1200 px (equilibrado)</option>
+                <option value="1920">1920 px (alta definici&oacute;n)</option>
+                <option value="0">Original del recorte</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pestana 2: Pixelado (Plus-Plus) -->
+          <div id="tabPanelPixel" class="tab-panel" style="display: none;">
+            <div class="presets">
+              <button type="button" class="btn-small preset-btn" data-preset="20">20</button>
+              <button type="button" class="btn-small preset-btn" data-preset="30">30</button>
+              <button type="button" class="btn-small preset-btn" data-preset="40">40</button>
+              <button type="button" class="btn-small preset-btn" data-preset="50">50</button>
+              <button type="button" class="btn-small preset-btn" data-preset="60">60</button>
+            </div>
+            <div class="grid-inputs">
+              <div>
+                <label for="colsInput">Ancho (fichas)</label>
+                <input type="number" id="colsInput" value="30" min="5" max="120" />
+              </div>
+              <div>
+                <label for="rowsInput">Alto (filas)</label>
+                <input type="number" id="rowsInput" value="30" min="5" max="120" disabled />
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="keepAspect" checked />
+              Mantener proporci&oacute;n de la imagen
+            </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="showGrid" />
+              Mostrar l&iacute;neas y n&uacute;meros de fila
+            </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="pixelUsePosterPipeline" checked />
+              Conservar suavizado, contornos y tonos previos
+            </label>
+
+            <div class="select-group">
+              <label for="pixelDitheringSelect">Dithering de rejilla</label>
+              <select id="pixelDitheringSelect">
+                <option value="floyd-steinberg" selected>Floyd-Steinberg (suave y cl&aacute;sico)</option>
+                <option value="sierra-lite">Sierra Lite (difuminado ligero)</option>
+                <option value="burkes">Burkes (difuminado equilibrado)</option>
+                <option value="none">Sin dithering (colores planos)</option>
+              </select>
+            </div>
+
+            <div class="quick-palette-bar">
+              <button type="button" class="btn-small" id="usePlusPlusPresetBtn" style="width: 100%; justify-content: center;">
+                &#129513; Cargar paleta Plus-Plus (15 colores)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="generateBtn">
+        &#10024; Aplicar y Generar
+      </button>
+    </aside>
+
+    <!-- Panel de Resultado -->
+    <section class="panel result-panel">
+      <div class="canvas-header">
+        <div class="result-title-wrap">
+          <h2 id="resultHeading" style="font-size: 1.1rem;">Resultado</h2>
+          <span id="resultModeBadge" class="mode-badge">Posterizado HD</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-outline" id="compareBtn" disabled title="Mant&eacute;n pulsado para ver la imagen original recortada">
+            &#128065; Ver original
+          </button>
+          <div class="zoom-controls" title="Zoom de la vista previa (tambi&eacute;n Ctrl + rueda)">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" disabled title="Alejar">&minus;</button>
+            <button type="button" class="zoom-btn zoom-label-btn" id="zoomResetBtn" disabled title="Restablecer zoom al 100%">100%</button>
+            <button type="button" class="zoom-btn" id="zoomInBtn" disabled title="Acercar">+</button>
+          </div>
+          <button type="button" class="btn-outline" id="refreshBtn" disabled title="Volver a procesar la imagen">
+            &#128260; Refrescar
+          </button>
+          <button type="button" class="btn-secondary" id="downloadBtn" disabled>
+            &#11015; Descargar PNG
+          </button>
+        </div>
+      </div>
+
+      <div id="canvasContainer" class="canvas-container">
+        <p id="placeholderMsg" class="placeholder-msg">
+          Arrastra una imagen aqu&iacute; o s&uacute;bela en el paso 1 para comenzar.
+        </p>
+        <canvas id="resultCanvas" style="display: none;"></canvas>
+      </div>
+
+      <div id="patternAlert" class="pattern-alert"></div>
+
+      <div class="info-bar-row">
+        <div id="infoBar" class="info-bar">
+          Sube una imagen para empezar.
+        </div>
+        <button type="button" class="btn-small" id="resetAllOverridesBtn" style="display: none;">
+          &#8634; Restablecer colores
+        </button>
+      </div>
+
+      <div id="legend" class="legend"></div>
+    </section>
+  </main>
+
+  <!-- Popover Editor de Color para las tarjetas Pantone -->
+  <div id="colorEditorPopover" class="color-editor-popover" role="dialog" aria-label="Editor de color">
+    <div class="color-editor-head">
+      <span id="editorTitle" class="color-editor-title">Editar color</span>
+      <button type="button" id="editorCloseBtn" class="popover-close-btn" title="Cerrar">&times;</button>
+    </div>
+
+    <div class="editor-swatches-row">
+      <div id="editorOrigBox" class="editor-orig-box" title="Pulsa para restaurar el color original">
+        <span>Original</span>
+      </div>
+      <label id="editorNativeLabel" class="editor-native-picker" title="Pulsa para abrir el selector completo del sistema">
+        <span>Elegir color</span>
+        <input type="color" id="editorNativeInput" />
+      </label>
+    </div>
+
+    <div class="editor-hex-row">
+      <input type="text" id="editorHexInput" maxlength="7" placeholder="#000000" />
+      <button type="button" id="editorCopyHexBtn" class="btn-small" style="white-space: nowrap;">Copiar</button>
+    </div>
+
+    <div class="editor-hsl-sliders">
+      <div class="editor-hsl-row">
+        <span>Matiz</span>
+        <input type="range" id="editorHueSlider" min="0" max="360" step="1" value="0" />
+        <span id="editorHueVal" class="editor-hsl-val">0&deg;</span>
+      </div>
+      <div class="editor-hsl-row">
+        <span>Satur.</span>
+        <input type="range" id="editorSatSlider" min="0" max="100" step="1" value="0" />
+        <span id="editorSatVal" class="editor-hsl-val">0%</span>
+      </div>
+      <div class="editor-hsl-row">
+        <span>Luz</span>
+        <input type="range" id="editorLigSlider" min="0" max="100" step="1" value="0" />
+        <span id="editorLigVal" class="editor-hsl-val">0%</span>
+      </div>
+    </div>
+
+    <div class="editor-footer">
+      <button type="button" id="editorResetBtn" class="btn-small" style="width: 100%; justify-content: center;">
+        &#8634; Restablecer color original
+      </button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
