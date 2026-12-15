@@ -4,24 +4,23 @@
    ========================================================================= */
 const BUILTIN_PALETTES = [
   {
-    name: "Plus-Plus Basic (15 colores)",
+    name: "Plus-Plus Basic (14 colores)",
     badge: "Plus-Plus",
     colors: [
-      { name: "Negro",         hex: "#332E32", limit: 160 },
-      { name: "Blanco",        hex: "#F2EFEE", limit: 316 },
-      { name: "Rojo",          hex: "#C0544F", limit: 180 },
-      { name: "Amarillo",      hex: "#FBE648", limit: 174 },
-      { name: "Verde",         hex: "#559067", limit: 183 },
-      { name: "Azul",          hex: "#4B5BAC", limit: 147 },
-      { name: "Morado",        hex: "#645086", limit: 171 },
-      { name: "Gris",          hex: "#B6B3A9", limit: 170 },
-      { name: "Marr\u00f3n",   hex: "#573D3D", limit: 187 },
-      { name: "Naranja",       hex: "#CF6942", limit: 178 },
-      { name: "Beige",         hex: "#EAE5CF", limit: 126 },
-      { name: "Arena",         hex: "#BBB18E", limit: 126 },
-      { name: "Celeste",       hex: "#78B9FD", limit: 126 },
-      { name: "Ultramar",      hex: "#0038A7", limit: 126 },
-      { name: "Marino oscuro", hex: "#04113D", limit: 126 }
+      { name: "Negro Carb\u00f3n",   hex: "#030401", limit: 160 },
+      { name: "Blanco Titanio",      hex: "#F9F6F6", limit: 316 },
+      { name: "Rojo Cadmio",         hex: "#DD3639", limit: 180 },
+      { name: "Amarillo Lim\u00f3n", hex: "#FFEA05", limit: 174 },
+      { name: "Verde Pino",          hex: "#02793D", limit: 183 },
+      { name: "Azul Cobalto",        hex: "#075BB0", limit: 273 },
+      { name: "\u00cdndigo",         hex: "#562F7E", limit: 171 },
+      { name: "Arena",               hex: "#AFA09E", limit: 170 },
+      { name: "Negro Marfil",        hex: "#38170A", limit: 187 },
+      { name: "Naranja Cadmio",      hex: "#E4751B", limit: 178 },
+      { name: "Crema",               hex: "#FEE8BF", limit: 126 },
+      { name: "Melocot\u00f3n",      hex: "#F1C48D", limit: 126 },
+      { name: "Azul Cielo",          hex: "#ACD9FE", limit: 126 },
+      { name: "Azul Prusia",         hex: "#21334F", limit: 126 }
     ]
   },
   {
@@ -198,9 +197,9 @@ const ZOOM_STEPS = [0.25, 0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
 const CELL_SIZE = 20;
 const GRID_MARGIN = 28;
 
-const STORAGE_ACTIVE_PALETTE = "estudioUnified_activePalette_v1";
+const STORAGE_ACTIVE_PALETTE = "estudioUnified_activePalette_v2";
 const STORAGE_SAVED_PALETTES = "estudioUnified_savedPalettes_v1";
-const STORAGE_COLOR_LIMITS   = "estudioUnified_colorLimits_v1";
+const STORAGE_COLOR_LIMITS   = "estudioUnified_colorLimits_v2";
 
 /* =========================================================================
    2. ESTADO GLOBAL Y REFERENCIAS DOM
@@ -233,6 +232,17 @@ let patternData = [];
 let gridCols = 30;
 let gridRows = 30;
 let activeBrushHex = palette[0].hex;
+let pixelUndoStack = [];
+let pixelRedoStack = [];
+let posterUndoStack = [];
+let posterRedoStack = [];
+let hasManualPixelEdits = false;
+let pixelCacheKey = "";
+let posterCacheKey = "";
+let pixelStrokeState = null;
+
+const undoBtn = document.getElementById("undoBtn");
+const redoBtn = document.getElementById("redoBtn");
 
 const leftDropZone = document.getElementById("leftDropZone");
 const imageInput = document.getElementById("imageInput");
@@ -592,12 +602,33 @@ outputTabButtons.forEach((btn) => {
     resultCanvas.classList.toggle("pixel-paintable", outputMode === "pixel");
 
     closeColorEditor();
-    colorOverrides.clear();
-
-    if (outputMode === "pixel" && keepAspect.checked && loadedImage) {
+    if (outputMode === "pixel" && keepAspect.checked && loadedImage && !hasManualPixelEdits) {
       updateAspectRows();
     }
-    if (loadedImage) renderCurrentMode();
+
+    if (loadedImage) {
+      if (outputMode === "pixel") {
+        if (patternData.length > 0 && (hasManualPixelEdits || pixelCacheKey === getPixelSettingsKey())) {
+          markResultReady();
+          drawPixelCanvas();
+          buildOriginalCompareForPixel();
+          applyCanvasZoom();
+          updatePixelLegend();
+          infoBar.textContent = hasManualPixelEdits
+            ? `Rejilla: ${gridCols} \u00d7 ${gridRows} (${gridCols * gridRows} fichas) \u00b7 Retoques manuales conservados`
+            : `Rejilla: ${gridCols} \u00d7 ${gridRows} (${gridCols * gridRows} fichas)`;
+        } else {
+          renderPixelPattern();
+        }
+      } else {
+        if (lastRenderState && posterCacheKey === getPosterSettingsKey()) {
+          applyPosterOverridesAndRedraw(false);
+        } else {
+          renderPosterized();
+        }
+      }
+    }
+    updateUndoRedoButtons();
   });
 });
 
@@ -690,6 +721,16 @@ function loadImageFile(file) {
       loadedImage = img;
       colorOverrides.clear();
       closeColorEditor();
+	  pixelUndoStack = [];
+      pixelRedoStack = [];
+      posterUndoStack = [];
+      posterRedoStack = [];
+      hasManualPixelEdits = false;
+      patternData = [];
+      lastRenderState = null;
+      pixelCacheKey = "";
+      posterCacheKey = "";
+      updateUndoRedoButtons();
       cropRect = { x: 0, y: 0, w: img.width, h: img.height };
       cropWrapper.style.display = "block";
       setupCropCanvas();
@@ -2144,6 +2185,7 @@ function renderPosterized() {
 
   lastProcessMs = Math.round(performance.now() - t0);
   lastRenderState = { outW, outH, adjustedBuf, buf, filter, quantizeFn, cellSize, baseRgba, baseColorCounts };
+  posterCacheKey = getPosterSettingsKey();
   applyPosterOverridesAndRedraw(false);
 }
 
@@ -2282,6 +2324,9 @@ function renderPixelPattern() {
   const t0 = performance.now();
   gridCols = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
   gridRows = Math.max(5, Math.min(120, parseInt(rowsInput.value, 10) || 30));
+  if (patternData.length > 0 && hasManualPixelEdits) {
+    pushPixelUndo();
+  }
 
   const usePre = pixelUsePosterPipeline.checked;
   const blurAmount = usePre ? (parseFloat(preBlurSlider.value) || 0) : 0;
@@ -2415,6 +2460,9 @@ function renderPixelPattern() {
   applyCanvasZoom();
   updatePixelLegend();
   infoBar.textContent = `Rejilla: ${gridCols} \u00d7 ${gridRows} (${gridCols * gridRows} fichas) \u00b7 Procesado en ${lastProcessMs} ms`;
+  hasManualPixelEdits = false;
+  pixelCacheKey = getPixelSettingsKey();
+  updateUndoRedoButtons();
 }
 
 function drawPixelCanvas() {
@@ -2485,26 +2533,202 @@ function getCellFromMouse(e) {
   return null;
 }
 
-resultCanvas.addEventListener("mousemove", (e) => {
-  if (outputMode !== "pixel" || patternData.length === 0) return;
-  const cell = getCellFromMouse(e);
-  if (cell) {
-    const hex = patternData[cell.row][cell.col];
-    infoBar.textContent = `Fila ${cell.row + 1}, Col ${cell.col + 1} \u2014 ${getColorDisplayName(hex)} (${hex}) \u00b7 Pincel: ${getColorDisplayName(activeBrushHex)}`;
+function clonePattern(mat) {
+  return mat.map((row) => row.slice());
+}
+
+function getPixelSettingsKey() {
+  return JSON.stringify([
+    cropRect.x, cropRect.y, cropRect.w, cropRect.h,
+    gridCols, gridRows,
+    modeSelect.value,
+    autoColorsSlider.value,
+    cmykLevelsSlider.value,
+    palette.map((c) => c.hex),
+    pixelUsePosterPipeline.checked,
+    pixelDitheringSelect.value,
+    blackPct, whitePct,
+    autoEnhance.checked,
+    adjBrightness.value, adjContrast.value, adjSaturation.value, adjHue.value,
+    preBlurSlider.value,
+    edgeOutlineCheck.checked, edgeSensitivitySlider.value, edgeThicknessSlider.value, edgeStrengthSlider.value
+  ]);
+}
+
+function getPosterSettingsKey() {
+  return JSON.stringify([
+    cropRect.x, cropRect.y, cropRect.w, cropRect.h,
+    modeSelect.value,
+    autoColorsSlider.value,
+    cmykLevelsSlider.value,
+    palette.map((c) => c.hex),
+    filterSelect.value, halftoneSizeSlider.value, resolutionSelect.value,
+    blackPct, whitePct,
+    autoEnhance.checked,
+    adjBrightness.value, adjContrast.value, adjSaturation.value, adjHue.value,
+    preBlurSlider.value, despeckleSlider.value
+  ]);
+}
+
+function pushPixelUndo(snapshotData = null) {
+  if (patternData.length === 0 && !snapshotData) return;
+  pixelUndoStack.push({
+    gridCols,
+    gridRows,
+    data: snapshotData ? clonePattern(snapshotData) : clonePattern(patternData),
+    manual: hasManualPixelEdits
+  });
+  if (pixelUndoStack.length > 50) pixelUndoStack.shift();
+  pixelRedoStack = [];
+  updateUndoRedoButtons();
+}
+
+function pushPosterUndo() {
+  posterUndoStack.push(new Map(colorOverrides));
+  if (posterUndoStack.length > 50) posterUndoStack.shift();
+  posterRedoStack = [];
+  updateUndoRedoButtons();
+}
+
+function updateUndoRedoButtons() {
+  if (outputMode === "pixel") {
+    undoBtn.disabled = pixelUndoStack.length === 0;
+    redoBtn.disabled = pixelRedoStack.length === 0;
   } else {
-    infoBar.textContent = "Pulsa una tarjeta abajo para elegir pincel y haz clic en la cuadr\u00edcula para pintar.";
+    undoBtn.disabled = posterUndoStack.length === 0;
+    redoBtn.disabled = posterRedoStack.length === 0;
+  }
+}
+
+function performUndo() {
+  if (outputMode === "pixel") {
+    if (pixelUndoStack.length === 0) return;
+    pixelRedoStack.push({
+      gridCols,
+      gridRows,
+      data: clonePattern(patternData),
+      manual: hasManualPixelEdits
+    });
+    const prev = pixelUndoStack.pop();
+    gridCols = prev.gridCols;
+    gridRows = prev.gridRows;
+    colsInput.value = gridCols;
+    rowsInput.value = gridRows;
+    patternData = clonePattern(prev.data);
+    hasManualPixelEdits = prev.manual;
+    drawPixelCanvas();
+    buildOriginalCompareForPixel();
+    applyCanvasZoom();
+    updatePixelLegend();
+    updateUndoRedoButtons();
+    infoBar.textContent = "Deshecho el \u00faltimo cambio en la rejilla.";
+  } else {
+    if (posterUndoStack.length === 0) return;
+    posterRedoStack.push(new Map(colorOverrides));
+    colorOverrides = posterUndoStack.pop();
+    if (activeEditorOrigHex) {
+      syncEditorControls(colorOverrides.get(activeEditorOrigHex) || activeEditorOrigHex, activeEditorOrigHex);
+    }
+    applyPosterOverridesAndRedraw(false);
+    updateUndoRedoButtons();
+  }
+}
+
+function performRedo() {
+  if (outputMode === "pixel") {
+    if (pixelRedoStack.length === 0) return;
+    pixelUndoStack.push({
+      gridCols,
+      gridRows,
+      data: clonePattern(patternData),
+      manual: hasManualPixelEdits
+    });
+    const next = pixelRedoStack.pop();
+    gridCols = next.gridCols;
+    gridRows = next.gridRows;
+    colsInput.value = gridCols;
+    rowsInput.value = gridRows;
+    patternData = clonePattern(next.data);
+    hasManualPixelEdits = next.manual;
+    drawPixelCanvas();
+    buildOriginalCompareForPixel();
+    applyCanvasZoom();
+    updatePixelLegend();
+    updateUndoRedoButtons();
+    infoBar.textContent = "Rehecho el cambio en la rejilla.";
+  } else {
+    if (posterRedoStack.length === 0) return;
+    posterUndoStack.push(new Map(colorOverrides));
+    colorOverrides = posterRedoStack.pop();
+    if (activeEditorOrigHex) {
+      syncEditorControls(colorOverrides.get(activeEditorOrigHex) || activeEditorOrigHex, activeEditorOrigHex);
+    }
+    applyPosterOverridesAndRedraw(false);
+    updateUndoRedoButtons();
+  }
+}
+
+undoBtn.addEventListener("click", performUndo);
+redoBtn.addEventListener("click", performRedo);
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    if (e.shiftKey) performRedo();
+    else performUndo();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+    e.preventDefault();
+    performRedo();
   }
 });
 
-resultCanvas.addEventListener("click", (e) => {
-  if (outputMode !== "pixel" || patternData.length === 0) return;
+resultCanvas.addEventListener("pointerdown", (e) => {
+  if (outputMode !== "pixel" || patternData.length === 0 || e.button !== 0) return;
   const cell = getCellFromMouse(e);
-  if (cell) {
+  if (!cell) return;
+  if (e.pointerType === "mouse") resultCanvas.setPointerCapture(e.pointerId);
+  pixelStrokeState = {
+    snapshot: clonePattern(patternData),
+    changed: false
+  };
+  if (patternData[cell.row][cell.col] !== activeBrushHex) {
     patternData[cell.row][cell.col] = activeBrushHex;
+    pixelStrokeState.changed = true;
     drawPixelCanvas();
     updatePixelLegend();
   }
 });
+
+resultCanvas.addEventListener("pointermove", (e) => {
+  if (outputMode !== "pixel" || patternData.length === 0) return;
+  const cell = getCellFromMouse(e);
+  if (pixelStrokeState && cell && patternData[cell.row][cell.col] !== activeBrushHex) {
+    patternData[cell.row][cell.col] = activeBrushHex;
+    pixelStrokeState.changed = true;
+    drawPixelCanvas();
+    updatePixelLegend();
+  }
+  if (cell) {
+    const hex = patternData[cell.row][cell.col];
+    infoBar.textContent = `Fila ${cell.row + 1}, Col ${cell.col + 1} \u2014 ${getColorDisplayName(hex)} (${hex}) \u00b7 Pincel: ${getColorDisplayName(activeBrushHex)}`;
+  } else if (!pixelStrokeState) {
+    infoBar.textContent = "Pulsa una tarjeta abajo para elegir pincel y haz clic o arrastra en la cuadr\u00edcula para pintar.";
+  }
+});
+
+function finishPixelStroke() {
+  if (!pixelStrokeState) return;
+  if (pixelStrokeState.changed) {
+    pushPixelUndo(pixelStrokeState.snapshot);
+    hasManualPixelEdits = true;
+  }
+  pixelStrokeState = null;
+}
+
+resultCanvas.addEventListener("pointerup", finishPixelStroke);
+resultCanvas.addEventListener("pointercancel", finishPixelStroke);
 
 /* =========================================================================
    11. TARJETAS PANTONE UNIFICADAS + STOCK + EDITOR POPOVER
@@ -2758,6 +2982,8 @@ function closeColorEditor() {
 
 function replacePixelGridHex(fromHex, toHex) {
   if (fromHex === toHex) return;
+  pushPixelUndo();
+  hasManualPixelEdits = true;
   for (let r = 0; r < gridRows; r++) {
     for (let c = 0; c < gridCols; c++) {
       if (patternData[r][c] === fromHex) patternData[r][c] = toHex;
@@ -2787,7 +3013,8 @@ function applyEditedHex(newRawHex, source) {
     replacePixelGridHex(origHex, newHex);
     return;
   }
-
+  
+  if (source === "hex" || source === "native") pushPosterUndo();
   if (newHex === origHex) colorOverrides.delete(origHex);
   else colorOverrides.set(origHex, newHex);
 
@@ -2807,6 +3034,7 @@ function applyEditedHex(newRawHex, source) {
 
 function restoreSingleColor(origHex) {
   if (outputMode === "pixel") return;
+  pushPosterUndo();
   colorOverrides.delete(origHex);
   updateSinglePantoneCardUI(origHex);
   if (activeEditorOrigHex === origHex) syncEditorControls(origHex, origHex);
@@ -2848,6 +3076,7 @@ editorCopyHexBtn.addEventListener("click", () => {
 editorCloseBtn.addEventListener("click", closeColorEditor);
 
 resetAllOverridesBtn.addEventListener("click", () => {
+  if (colorOverrides.size > 0) pushPosterUndo();
   colorOverrides.clear();
   if (activeEditorOrigHex) syncEditorControls(activeEditorOrigHex, activeEditorOrigHex);
   applyPosterOverridesAndRedraw(false);
@@ -3043,3 +3272,4 @@ updateFilterVisibility();
 renderPalette();
 renderSavedPalettes();
 drawHistogram();
+updateUndoRedoButtons();
