@@ -1318,15 +1318,25 @@ function applyPalettePreset(rawColors) {
   palette = normalizeColorList(rawColors);
   activeBrushHex = palette[0].hex;
 
-  if (Object.keys(colorLimits).length > 0) {
+  const hasPresetLimits = rawColors.some((c) => c && typeof c.limit === "number");
+  if (hasPresetLimits) {
+    let changed = false;
+    rawColors.forEach((c) => {
+      if (!c || typeof c !== "object") return;
+      const hex = normalizeHex(c.hex);
+      if (typeof c.limit === "number") {
+        colorLimits[hex] = c.limit;
+        changed = true;
+      }
+    });
+    if (changed) persistColorLimits();
+  } else if (Object.keys(colorLimits).length > 0) {
     let changed = false;
     rawColors.forEach((c) => {
       const hex = normalizeHex(c.hex || c);
       if (colorLimits[hex] === undefined) {
         const known = findKnownColorEntry(hex);
-        const lim = typeof c.limit === "number"
-          ? c.limit
-          : (known && typeof known.limit === "number" ? known.limit : DEFAULT_PIECES_PER_COLOR);
+        const lim = known && typeof known.limit === "number" ? known.limit : DEFAULT_PIECES_PER_COLOR;
         colorLimits[hex] = lim;
         changed = true;
       }
