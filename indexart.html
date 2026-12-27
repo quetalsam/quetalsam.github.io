@@ -453,9 +453,17 @@
               </select>
             </div>
 
-            <div class="quick-palette-bar">
-              <button type="button" class="btn-small" id="usePlusPlusPresetBtn" style="width: 100%; justify-content: center;">
-                &#129513; Cargar paleta Plus-Plus (15 colores)
+            <label class="checkbox-row" title="Si falta un color (ej. Blanco), lo alterna ópticamente con tonos cercanos (ej. Marfil, Crema, Gris) usando dithering perceptual">
+              <input type="checkbox" id="smartStockDitherCheck" checked />
+              Modo Smart: compensar falta de fichas con dithering
+            </label>
+
+            <div class="quick-palette-bar" style="display: flex; gap: 6px;">
+              <button type="button" class="btn-small" id="smartAutoTuneBtn" style="flex: 1; justify-content: center;" title="Ajusta brillo, contraste y saturación para aprovechar el stock de fichas disponible">
+                &#129504; Smart Stock
+              </button>
+              <button type="button" class="btn-small" id="usePlusPlusPresetBtn" style="flex: 1; justify-content: center;">
+                &#129513; Plus-Plus (14)
               </button>
             </div>
           </div>

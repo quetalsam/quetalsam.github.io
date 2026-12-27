@@ -324,6 +324,8 @@ const showGrid = document.getElementById("showGrid");
 const pixelUsePosterPipeline = document.getElementById("pixelUsePosterPipeline");
 const pixelDitheringSelect = document.getElementById("pixelDitheringSelect");
 const usePlusPlusPresetBtn = document.getElementById("usePlusPlusPresetBtn");
+const smartStockDitherCheck = document.getElementById("smartStockDitherCheck");
+const smartAutoTuneBtn = document.getElementById("smartAutoTuneBtn");
 
 const generateBtn = document.getElementById("generateBtn");
 const resultModeBadge = document.getElementById("resultModeBadge");
@@ -1057,6 +1059,12 @@ function renderPalette() {
       if (hasResult && outputMode === "pixel") updatePixelLegend();
     });
 
+    limitInput.addEventListener("change", () => {
+      if (hasResult && outputMode === "pixel" && smartStockDitherCheck.checked && !hasManualPixelEdits) {
+        renderCurrentMode();
+      }
+    });
+    
     const removeBtn = document.createElement("button");
     removeBtn.type = "button";
     removeBtn.className = "icon-mini-btn del-btn";
@@ -1272,14 +1280,20 @@ applyBulkLimitBtn.addEventListener("click", () => {
   }
   persistColorLimits();
   renderPalette();
-  if (hasResult && outputMode === "pixel") updatePixelLegend();
+  if (hasResult && outputMode === "pixel") {
+    if (smartStockDitherCheck.checked && !hasManualPixelEdits) renderCurrentMode();
+    else updatePixelLegend();
+  }
 });
 
 clearLimitsBtn.addEventListener("click", () => {
   colorLimits = {};
   persistColorLimits();
   renderPalette();
-  if (hasResult && outputMode === "pixel") updatePixelLegend();
+  if (hasResult && outputMode === "pixel") {
+    if (smartStockDitherCheck.checked && !hasManualPixelEdits) renderCurrentMode();
+    else updatePixelLegend();
+  }
 });
 
 savePaletteBtn.addEventListener("click", () => {
@@ -2289,11 +2303,13 @@ showGrid.addEventListener("change", () => {
   }
 });
 
-[pixelUsePosterPipeline, pixelDitheringSelect].forEach((el) => {
+[pixelUsePosterPipeline, pixelDitheringSelect, smartStockDitherCheck].forEach((el) => {
   el.addEventListener("change", () => {
     if (loadedImage && outputMode === "pixel") renderCurrentMode();
   });
 });
+
+smartAutoTuneBtn.addEventListener("click", runSmartAutoTune);
 
 function buildOriginalCompareForPixel() {
   if (!loadedImage) return;
@@ -2403,55 +2419,337 @@ function renderPixelPattern() {
     palHexes = palette.map((c) => c.hex);
   }
 
-  patternData = Array.from({ length: gridRows }, () => Array(gridCols));
-  const addError = (r, c, er, eg, eb, w) => {
-    if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
-    const idx = (r * gridCols + c) * 3;
-    buffer[idx]     = clamp(buffer[idx]     + er * w, -255, 510);
-    buffer[idx + 1] = clamp(buffer[idx + 1] + eg * w, -255, 510);
-    buffer[idx + 2] = clamp(buffer[idx + 2] + eb * w, -255, 510);
-  };
+patternData = Array.from({ length: gridRows }, () => Array(gridCols));
 
-  for (let r = 0; r < gridRows; r++) {
-    for (let c = 0; c < gridCols; c++) {
-      const idx = (r * gridCols + c) * 3;
-      const oldR = buffer[idx], oldG = buffer[idx + 1], oldB = buffer[idx + 2];
-      let newRgb, hex;
+  const useSmartStock =
+    smartStockDitherCheck.checked &&
+    mode !== "cmyk" &&
+    palHexes.some((h) => {
+      const lim = colorLimits[h];
+      return lim !== undefined && lim !== null && lim !== "";
+    });
 
-      if (mode === "cmyk") {
-        newRgb = quantizeCmykRgb(oldR, oldG, oldB, cmykStep);
-        hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b);
-      } else {
-        const k = findClosestPaletteColor(oldR, oldG, oldB, palRgbs);
-        newRgb = palRgbs[k];
-        hex = palHexes[k];
+  if (useSmartStock) {
+    const limits = palHexes.map((h) => {
+      const lim = colorLimits[h];
+      return lim !== undefined && lim !== null && lim !== "" ? Math.max(0, parseInt(lim, 10) || 0) : Infinity;
+    });
+    const smartRes = runSmartStockDithering(buffer, gridCols, gridRows, palRgbs, limits, ditherMode);
+    for (let r = 0; r < gridRows; r++) {
+      for (let c = 0; c < gridCols; c++) {
+        const hex = palHexes[smartRes.indices[r * gridCols + c]];
+        patternData[r][c] = colorOverrides.get(hex) || hex;
       }
+    }
+  } else {
+    const addError = (r, c, er, eg, eb, w) => {
+      if (r < 0 || r >= gridRows || c < 0 || c >= gridCols) return;
+      const idx = (r * gridCols + c) * 3;
+      buffer[idx]     = clamp(buffer[idx]     + er * w, -255, 510);
+      buffer[idx + 1] = clamp(buffer[idx + 1] + eg * w, -255, 510);
+      buffer[idx + 2] = clamp(buffer[idx + 2] + eb * w, -255, 510);
+    };
 
-      patternData[r][c] = colorOverrides.get(hex) || hex;
+    for (let r = 0; r < gridRows; r++) {
+      for (let c = 0; c < gridCols; c++) {
+        const idx = (r * gridCols + c) * 3;
+        const oldR = buffer[idx], oldG = buffer[idx + 1], oldB = buffer[idx + 2];
+        let newRgb, hex;
 
-      if (ditherMode !== "none") {
-        const er = oldR - newRgb.r, eg = oldG - newRgb.g, eb = oldB - newRgb.b;
-        if (ditherMode === "floyd-steinberg") {
-          addError(r,     c + 1, er, eg, eb, 7 / 16);
-          addError(r + 1, c - 1, er, eg, eb, 3 / 16);
-          addError(r + 1, c,     er, eg, eb, 5 / 16);
-          addError(r + 1, c + 1, er, eg, eb, 1 / 16);
-        } else if (ditherMode === "sierra-lite") {
-          addError(r,     c + 1, er, eg, eb, 2 / 4);
-          addError(r + 1, c - 1, er, eg, eb, 1 / 4);
-          addError(r + 1, c,     er, eg, eb, 1 / 4);
-        } else if (ditherMode === "burkes") {
-          addError(r,     c + 1, er, eg, eb, 8 / 32);
-          addError(r,     c + 2, er, eg, eb, 4 / 32);
-          addError(r + 1, c - 2, er, eg, eb, 2 / 32);
-          addError(r + 1, c - 1, er, eg, eb, 4 / 32);
-          addError(r + 1, c,     er, eg, eb, 8 / 32);
-          addError(r + 1, c + 1, er, eg, eb, 4 / 32);
-          addError(r + 1, c + 2, er, eg, eb, 2 / 32);
+        if (mode === "cmyk") {
+          newRgb = quantizeCmykRgb(oldR, oldG, oldB, cmykStep);
+          hex = rgbToHex(newRgb.r, newRgb.g, newRgb.b);
+        } else {
+          const k = findClosestPaletteColor(oldR, oldG, oldB, palRgbs);
+          newRgb = palRgbs[k];
+          hex = palHexes[k];
+        }
+
+        patternData[r][c] = colorOverrides.get(hex) || hex;
+
+        if (ditherMode !== "none") {
+          const er = oldR - newRgb.r, eg = oldG - newRgb.g, eb = oldB - newRgb.b;
+          if (ditherMode === "floyd-steinberg") {
+            addError(r,     c + 1, er, eg, eb, 7 / 16);
+            addError(r + 1, c - 1, er, eg, eb, 3 / 16);
+            addError(r + 1, c,     er, eg, eb, 5 / 16);
+            addError(r + 1, c + 1, er, eg, eb, 1 / 16);
+          } else if (ditherMode === "sierra-lite") {
+            addError(r,     c + 1, er, eg, eb, 2 / 4);
+            addError(r + 1, c - 1, er, eg, eb, 1 / 4);
+            addError(r + 1, c,     er, eg, eb, 1 / 4);
+          } else if (ditherMode === "burkes") {
+            addError(r,     c + 1, er, eg, eb, 8 / 32);
+            addError(r,     c + 2, er, eg, eb, 4 / 32);
+            addError(r + 1, c - 2, er, eg, eb, 2 / 32);
+            addError(r + 1, c - 1, er, eg, eb, 4 / 32);
+            addError(r + 1, c,     er, eg, eb, 8 / 32);
+            addError(r + 1, c + 1, er, eg, eb, 4 / 32);
+            addError(r + 1, c + 2, er, eg, eb, 2 / 32);
+          }
         }
       }
     }
   }
+
+  function getDitherKernel(ditherMode) {
+  if (ditherMode === "floyd-steinberg") {
+    return [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]];
+  }
+  if (ditherMode === "sierra-lite") {
+    return [[1, 0, 2 / 4], [-1, 1, 1 / 4], [0, 1, 1 / 4]];
+  }
+  if (ditherMode === "burkes") {
+    return [
+      [1, 0, 8 / 32], [2, 0, 4 / 32],
+      [-2, 1, 2 / 32], [-1, 1, 4 / 32], [0, 1, 8 / 32], [1, 1, 4 / 32], [2, 1, 2 / 32]
+    ];
+  }
+  return [];
+}
+
+function runConstrainedDitherPass(srcBuf, cols, rows, palRgbs, penalties, hardLimits, kernel) {
+  const work = new Float32Array(srcBuf);
+  const indices = new Uint16Array(cols * rows);
+  const counts = new Int32Array(palRgbs.length);
+  const remaining = hardLimits ? hardLimits.slice() : null;
+  const bleed = remaining ? 0.88 : 0.94;
+  let totalError = 0;
+
+  for (let r = 0; r < rows; r++) {
+    const leftToRight = (r % 2) === 0;
+    const dir = leftToRight ? 1 : -1;
+    const startC = leftToRight ? 0 : cols - 1;
+    const endC = leftToRight ? cols : -1;
+
+    for (let c = startC; c !== endC; c += dir) {
+      const pos = r * cols + c;
+      const idx = pos * 3;
+      const oldR = clamp(work[idx], 0, 255);
+      const oldG = clamp(work[idx + 1], 0, 255);
+      const oldB = clamp(work[idx + 2], 0, 255);
+
+      let bestK = -1;
+      let bestScore = Infinity;
+      let bestRawDist = 0;
+
+      for (let k = 0; k < palRgbs.length; k++) {
+        if (remaining && remaining[k] <= 0) continue;
+        if (penalties[k] === Infinity) continue;
+
+        const p = palRgbs[k];
+        const rmean = (oldR + p.r) * 0.5;
+        const dr = oldR - p.r;
+        const dg = oldG - p.g;
+        const db = oldB - p.b;
+        const rawDist = (2 + rmean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rmean) / 256) * db * db;
+        const score = rawDist + penalties[k];
+
+        if (score < bestScore) {
+          bestScore = score;
+          bestK = k;
+          bestRawDist = rawDist;
+        }
+      }
+
+      if (bestK === -1) bestK = findClosestPaletteColor(oldR, oldG, oldB, palRgbs);
+
+      indices[pos] = bestK;
+      counts[bestK]++;
+      totalError += bestRawDist;
+      if (remaining && Number.isFinite(remaining[bestK])) remaining[bestK]--;
+
+      if (kernel.length > 0) {
+        const chosen = palRgbs[bestK];
+        const er = (oldR - chosen.r) * bleed;
+        const eg = (oldG - chosen.g) * bleed;
+        const eb = (oldB - chosen.b) * bleed;
+
+        for (let i = 0; i < kernel.length; i++) {
+          const nc = c + kernel[i][0] * dir;
+          const nr = r + kernel[i][1];
+          if (nc >= 0 && nc < cols && nr >= 0 && nr < rows) {
+            const nIdx = (nr * cols + nc) * 3;
+            const w = kernel[i][2];
+            work[nIdx]     = clamp(work[nIdx]     + er * w, -255, 510);
+            work[nIdx + 1] = clamp(work[nIdx + 1] + eg * w, -255, 510);
+            work[nIdx + 2] = clamp(work[nIdx + 2] + eb * w, -255, 510);
+          }
+        }
+      }
+    }
+  }
+
+  return { indices, counts, totalError };
+}
+
+function runSmartStockDithering(srcBuf, cols, rows, palRgbs, limits, ditherMode) {
+  const kernel = getDitherKernel(ditherMode);
+  const n = palRgbs.length;
+  const totalPixels = cols * rows;
+  const penalties = new Float64Array(n);
+
+  let finiteSum = 0;
+  let hasUnlimited = false;
+  for (let i = 0; i < n; i++) {
+    if (limits[i] === 0) penalties[i] = Infinity;
+    else if (Number.isFinite(limits[i])) finiteSum += limits[i];
+    else hasUnlimited = true;
+  }
+
+  // Si la rejilla pide más fichas que el stock total existente, escalamos objetivos proporcionalmente
+  const enoughStock = hasUnlimited || finiteSum >= totalPixels;
+  const targetScale = enoughStock ? 1 : totalPixels / Math.max(1, finiteSum);
+
+  let bestFeasible = null;
+  let bestNear = null;
+  let minOverflow = Infinity;
+
+  const MAX_ITERS = 16;
+  for (let iter = 0; iter < MAX_ITERS; iter++) {
+    const res = runConstrainedDitherPass(srcBuf, cols, rows, palRgbs, penalties, null, kernel);
+
+    let overflow = 0;
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(limits[i]) || limits[i] === 0) continue;
+      const targetLim = limits[i] * targetScale;
+      if (res.counts[i] > targetLim) overflow += res.counts[i] - targetLim;
+    }
+
+    if (overflow === 0) {
+      if (!bestFeasible || res.totalError < bestFeasible.totalError) bestFeasible = res;
+      if (iter >= 4) break;
+    } else if (overflow < minOverflow) {
+      minOverflow = overflow;
+      bestNear = res;
+    }
+
+    const step = 16000 / (1 + iter * 0.28);
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(limits[i]) || limits[i] === 0) continue;
+      const targetLim = Math.max(1, limits[i] * targetScale);
+      const ratio = (res.counts[i] - targetLim) / targetLim;
+      penalties[i] = Math.max(0, penalties[i] + ratio * step);
+    }
+  }
+
+  if (bestFeasible) return bestFeasible;
+  if (!enoughStock) return bestNear || runConstrainedDitherPass(srcBuf, cols, rows, palRgbs, penalties, null, kernel);
+
+  // Pasada final con tope estricto usando los pesos ya repartidos por toda la imagen
+  return runConstrainedDitherPass(srcBuf, cols, rows, palRgbs, penalties, limits, kernel);
+}
+
+function runSmartAutoTune() {
+  if (!loadedImage) {
+    alert("Primero sube o arrastra una imagen.");
+    return;
+  }
+
+  activateCustomPaletteMode();
+  smartStockDitherCheck.checked = true;
+  if (pixelDitheringSelect.value === "none") pixelDitheringSelect.value = "floyd-steinberg";
+
+  // Si ningún color de la paleta tiene límite configurado, aplicamos los límites por defecto
+  const hasAnyLimit = palette.some((c) => {
+    const lim = colorLimits[c.hex];
+    return lim !== undefined && lim !== null && lim !== "";
+  });
+  if (!hasAnyLimit) {
+    colorLimits = { ...colorLimits, ...buildDefaultLimits(palette) };
+    persistColorLimits();
+    renderPalette();
+  }
+
+  const cols = Math.max(5, Math.min(120, parseInt(colsInput.value, 10) || 30));
+  const rows = Math.max(5, Math.min(120, parseInt(rowsInput.value, 10) || 30));
+
+  const tmp = document.createElement("canvas");
+  tmp.width = cols;
+  tmp.height = rows;
+  const tctx = tmp.getContext("2d");
+  tctx.fillStyle = "#ffffff";
+  tctx.fillRect(0, 0, cols, rows);
+  tctx.drawImage(loadedImage, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, cols, rows);
+  const rawData = tctx.getImageData(0, 0, cols, rows).data;
+
+  const palRgbs = palette.map((c) => hexToRgb(c.hex));
+  const limits = palette.map((c) => {
+    const lim = colorLimits[c.hex];
+    return lim !== undefined && lim !== null && lim !== "" ? Math.max(0, parseInt(lim, 10) || 0) : Infinity;
+  });
+  const totalPixels = cols * rows;
+  const finiteSum = limits.reduce((acc, v) => acc + (Number.isFinite(v) ? v : 0), 0);
+  const hasUnlimited = limits.some((v) => !Number.isFinite(v));
+  const targetScale = (hasUnlimited || finiteSum >= totalPixels) ? 1 : totalPixels / Math.max(1, finiteSum);
+
+  const candidates = [
+    [0, 0, 0],
+    [-10, 8, 5], [-18, 12, 5], [-26, 15, 0],
+    [10, 8, 5],  [18, 12, 5],  [0, 15, 15],
+    [-10, -8, 0], [10, -8, 0], [-15, 22, 10],
+    [0, -15, -10], [-20, 0, -15], [15, 18, 10]
+  ];
+
+  const origB = adjBrightness.value;
+  const origC = adjContrast.value;
+  const origS = adjSaturation.value;
+
+  let bestTuple = [0, 0, 0];
+  let bestScore = Infinity;
+
+  for (const [b, c, s] of candidates) {
+    adjBrightness.value = b;
+    adjContrast.value = c;
+    adjSaturation.value = s;
+
+    const adjBuf = applyColorAdjustments(rawData, cols, rows);
+    const counts = new Int32Array(palRgbs.length);
+    let errSum = 0;
+
+    for (let i = 0; i < totalPixels; i++) {
+      const p = i * 3;
+      const k = findClosestPaletteColor(adjBuf[p], adjBuf[p + 1], adjBuf[p + 2], palRgbs);
+      counts[k]++;
+      const col = palRgbs[k];
+      const dr = adjBuf[p] - col.r;
+      const dg = adjBuf[p + 1] - col.g;
+      const db = adjBuf[p + 2] - col.b;
+      errSum += (2 * dr * dr + 4 * dg * dg + 3 * db * db) / totalPixels;
+    }
+
+    let overflowPenalty = 0;
+    for (let k = 0; k < palRgbs.length; k++) {
+      if (!Number.isFinite(limits[k])) continue;
+      const tLim = Math.max(1, limits[k] * targetScale);
+      if (counts[k] > tLim) {
+        const ratio = (counts[k] - tLim) / tLim;
+        overflowPenalty += ratio * ratio * 18000;
+      }
+    }
+
+    // Pequeña preferencia por mantener fidelidad cercana al original si empatan
+    const deviationPenalty = (Math.abs(b) + Math.abs(c) + Math.abs(s)) * 12;
+    const totalScore = errSum + overflowPenalty + deviationPenalty;
+
+    if (totalScore < bestScore) {
+      bestScore = totalScore;
+      bestTuple = [b, c, s];
+    }
+  }
+
+  adjBrightness.value = bestTuple[0];
+  adjContrast.value = bestTuple[1];
+  adjSaturation.value = bestTuple[2];
+  syncSliderLabels();
+
+  if (outputMode === "pixel") {
+    renderPixelPattern();
+    infoBar.textContent = `\uD83E\uDDE0 Smart Stock aplicado (Brillo ${bestTuple[0]}, Contraste ${bestTuple[1]}, Sat ${bestTuple[2]}) \u00b7 ${gridCols}\u00d7${gridRows}`;
+  } else {
+    renderCurrentMode();
+  }
+}
 
   lastProcessMs = Math.round(performance.now() - t0);
   markResultReady();
@@ -2545,6 +2843,8 @@ function getPixelSettingsKey() {
     autoColorsSlider.value,
     cmykLevelsSlider.value,
     palette.map((c) => c.hex),
+    smartStockDitherCheck.checked,
+    smartStockDitherCheck.checked ? palette.map((c) => colorLimits[c.hex] ?? null) : null,
     pixelUsePosterPipeline.checked,
     pixelDitheringSelect.value,
     blackPct, whitePct,
