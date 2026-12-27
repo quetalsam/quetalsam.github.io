@@ -24,6 +24,82 @@ const BUILTIN_PALETTES = [
     ]
   },
   {
+    name: "Basic + Pastel 600 (19 colores)",
+    badge: "Plus-Plus",
+    colors: [
+      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
+      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 416 },
+      { name: "Rojo Cadmio",         hex: "#DB483D", limit: 180 },
+      { name: "Amarillo Lim\u00f3n", hex: "#FFEA29", limit: 174 },
+      { name: "Verde Musgo",         hex: "#34743B", limit: 183 },
+      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
+      { name: "\u00cdndigo",         hex: "#422E56", limit: 171 },
+      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
+      { name: "Sombra Natural",      hex: "#4A2D18", limit: 187 },
+      { name: "Mandarina",           hex: "#F69131", limit: 178 },
+      { name: "Marfil C\u00e1lido",  hex: "#FCF3DF", limit: 126 },
+      { name: "Crema",               hex: "#E1D4AD", limit: 126 },
+      { name: "Humo Claro",          hex: "#C9DCF3", limit: 126 },
+      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
+      { name: "Rosa Pastel",         hex: "#EE7BA6", limit: 100 },
+      { name: "Azul Pastel",         hex: "#83C5F4", limit: 100 },
+      { name: "Lila Pastel",         hex: "#AD8FD3", limit: 100 },
+      { name: "Verde Pastel",        hex: "#AEE07D", limit: 100 },
+      { name: "Amarillo Pastel",     hex: "#FBE375", limit: 100 }
+    ]
+  },
+  {
+    name: "Basic + Flower Shop 600 (19 colores)",
+    badge: "Plus-Plus",
+    colors: [
+      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
+      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 391 },
+      { name: "Rojo Cadmio",         hex: "#DB483D", limit: 180 },
+      { name: "Amarillo Lim\u00f3n", hex: "#FFEA29", limit: 174 },
+      { name: "Verde Musgo",         hex: "#34743B", limit: 258 },
+      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
+      { name: "\u00cdndigo",         hex: "#422E56", limit: 171 },
+      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
+      { name: "Sombra Natural",      hex: "#4A2D18", limit: 252 },
+      { name: "Mandarina",           hex: "#F69131", limit: 178 },
+      { name: "Marfil C\u00e1lido",  hex: "#FCF3DF", limit: 126 },
+      { name: "Crema",               hex: "#E1D4AD", limit: 126 },
+      { name: "Humo Claro",          hex: "#C9DCF3", limit: 126 },
+      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
+      { name: "Camel",               hex: "#C48B5A", limit: 95 },
+      { name: "Verde Pastel",        hex: "#AEE07D", limit: 95 },
+      { name: "Rosa Pastel",         hex: "#EE7BA6", limit: 70 },
+      { name: "Lila Pastel",         hex: "#AD8FD3", limit: 70 },
+      { name: "Amarillo Pastel",     hex: "#FBE375", limit: 55 }
+    ]
+  },
+  {
+    name: "Basic + 2x Monet 700 (20 colores)",
+    badge: "Plus-Plus",
+    colors: [
+      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
+      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 396 },
+      { name: "Rojo Cadmio",         hex: "#DB483D", limit: 180 },
+      { name: "Amarillo Lim\u00f3n", hex: "#FFEA29", limit: 174 },
+      { name: "Verde Musgo",         hex: "#34743B", limit: 183 },
+      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
+      { name: "\u00cdndigo",         hex: "#422E56", limit: 171 },
+      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
+      { name: "Sombra Natural",      hex: "#4A2D18", limit: 187 },
+      { name: "Mandarina",           hex: "#F69131", limit: 178 },
+      { name: "Marfil C\u00e1lido",  hex: "#FCF3DF", limit: 126 },
+      { name: "Crema",               hex: "#E1D4AD", limit: 126 },
+      { name: "Humo Claro",          hex: "#C9DCF3", limit: 126 },
+      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
+      { name: "Turquesa",            hex: "#00B8C8", limit: 120 },
+      { name: "Verde Esmeralda",     hex: "#009E49", limit: 120 },
+      { name: "Verde Menta",         hex: "#66D3A6", limit: 110 },
+      { name: "Rosa Coral",          hex: "#F0789C", limit: 100 },
+      { name: "Burdeos",             hex: "#7A1E2E", limit: 90 },
+      { name: "Camel",               hex: "#C47A3C", limit: 80 }
+    ]
+  },
+  {
     name: "Paleta de Zorn (4 pigmentos)",
     badge: "Pict\u00f3rica",
     colors: [
