@@ -1456,29 +1456,30 @@ function smoothBins(bins, radius = 2) {
 
 function computeHistogramData(rawData, adjustedBuf, pixelCount) {
   const origBins = new Uint32Array(256);
-  const adjBins = new Uint32Array(256);
+  const step = Math.max(1, Math.floor(pixelCount / 25000));
   let shadows = 0;
   let mids = 0;
   let lights = 0;
+  let sampled = 0;
 
-  for (let i = 0; i < pixelCount; i++) {
+  for (let i = 0; i < pixelCount; i += step) {
     const p4 = i * 4;
     origBins[clamp(Math.round(0.299 * rawData[p4] + 0.587 * rawData[p4 + 1] + 0.114 * rawData[p4 + 2]), 0, 255)]++;
 
     const p3 = i * 3;
     const adjL = clamp(Math.round(0.299 * adjustedBuf[p3] + 0.587 * adjustedBuf[p3 + 1] + 0.114 * adjustedBuf[p3 + 2]), 0, 255);
-    adjBins[adjL]++;
     if (adjL < 85) shadows++;
     else if (adjL <= 170) mids++;
     else lights++;
+    sampled++;
   }
 
+  const inv = 1 / Math.max(1, sampled);
   lastHistogramData = {
     origSmooth: smoothBins(origBins, 2),
-    adjSmooth: smoothBins(adjBins, 2),
-    shadowsPct: Math.round((shadows / pixelCount) * 100),
-    midsPct: Math.round((mids / pixelCount) * 100),
-    lightsPct: Math.round((lights / pixelCount) * 100)
+    shadowsPct: Math.round(shadows * inv * 100),
+    midsPct: Math.round(mids * inv * 100),
+    lightsPct: Math.round(lights * inv * 100)
   };
   drawHistogram();
 }
@@ -1537,25 +1538,13 @@ function drawHistogram() {
     return;
   }
 
-  const { origSmooth, adjSmooth, shadowsPct, midsPct, lightsPct } = lastHistogramData;
+  const { origSmooth, shadowsPct, midsPct, lightsPct } = lastHistogramData;
   let maxVal = 1;
   for (let i = 0; i < 256; i++) {
     if (origSmooth[i] > maxVal) maxVal = origSmooth[i];
-    if (adjSmooth[i] > maxVal) maxVal = adjSmooth[i];
   }
 
   drawHistogramCurve(origSmooth, maxVal, w, h, 10, "rgba(205, 200, 192, 0.55)", "rgba(110, 106, 102, 0.9)", 1.6);
-
-  const hasAdj =
-    blackPct > 0 ||
-    whitePct < 100 ||
-    autoEnhance.checked ||
-    parseInt(adjBrightness.value, 10) !== 0 ||
-    parseInt(adjContrast.value, 10) !== 0;
-
-  if (hasAdj) {
-    drawHistogramCurve(adjSmooth, maxVal, w, h, 10, "rgba(200, 90, 50, 0.16)", "rgba(200, 90, 50, 0.85)", 1.5);
-  }
 
   histCtx.save();
   histCtx.strokeStyle = "rgba(44, 42, 41, 0.45)";
@@ -2492,6 +2481,18 @@ patternData = Array.from({ length: gridRows }, () => Array(gridCols));
     }
   }
 
+  lastProcessMs = Math.round(performance.now() - t0);
+  markResultReady();
+  drawPixelCanvas();
+  buildOriginalCompareForPixel();
+  applyCanvasZoom();
+  updatePixelLegend();
+  infoBar.textContent = `Rejilla: ${gridCols} \u00d7 ${gridRows} (${gridCols * gridRows} fichas) \u00b7 Procesado en ${lastProcessMs} ms`;
+  hasManualPixelEdits = false;
+  pixelCacheKey = getPixelSettingsKey();
+  updateUndoRedoButtons();
+}
+
   function getDitherKernel(ditherMode) {
   if (ditherMode === "floyd-steinberg") {
     return [[1, 0, 7 / 16], [-1, 1, 3 / 16], [0, 1, 5 / 16], [1, 1, 1 / 16]];
@@ -2628,7 +2629,7 @@ function runSmartStockDithering(srcBuf, cols, rows, palRgbs, limits, ditherMode)
     for (let i = 0; i < n; i++) {
       if (!Number.isFinite(limits[i]) || limits[i] === 0) continue;
       const targetLim = Math.max(1, limits[i] * targetScale);
-      const ratio = (res.counts[i] - targetLim) / targetLim;
+      const ratio = Math.max(-1, Math.min(4, (res.counts[i] - targetLim) / targetLim));
       penalties[i] = Math.max(0, penalties[i] + ratio * step);
     }
   }
@@ -2749,18 +2750,6 @@ function runSmartAutoTune() {
   } else {
     renderCurrentMode();
   }
-}
-
-  lastProcessMs = Math.round(performance.now() - t0);
-  markResultReady();
-  drawPixelCanvas();
-  buildOriginalCompareForPixel();
-  applyCanvasZoom();
-  updatePixelLegend();
-  infoBar.textContent = `Rejilla: ${gridCols} \u00d7 ${gridRows} (${gridCols * gridRows} fichas) \u00b7 Procesado en ${lastProcessMs} ms`;
-  hasManualPixelEdits = false;
-  pixelCacheKey = getPixelSettingsKey();
-  updateUndoRedoButtons();
 }
 
 function drawPixelCanvas() {
@@ -3444,15 +3433,20 @@ function syncSliderLabels() {
   valHue.textContent = `${adjHue.value}\u00b0`;
 }
 
+let liveUpdateTimer = null;
+
 function scheduleLiveUpdate(onlyEdges = false) {
   syncSliderLabels();
-  if (!loadedImage || rafPending) return;
-  rafPending = true;
-  requestAnimationFrame(() => {
-    rafPending = false;
-    if (onlyEdges && outputMode === "poster" && lastRenderState) applyPosterOverridesAndRedraw(false);
-    else renderCurrentMode();
-  });
+  if (!loadedImage) return;
+
+  clearTimeout(liveUpdateTimer);
+  liveUpdateTimer = setTimeout(() => {
+    if (onlyEdges && outputMode === "poster" && lastRenderState) {
+      applyPosterOverridesAndRedraw(false);
+    } else {
+      renderCurrentMode();
+    }
+  }, 100);
 }
 
 [
