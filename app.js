@@ -3623,6 +3623,73 @@ compareBtn.addEventListener("click", () => {
   applyCanvasZoom();
 });
 
+function syncSliderLabels() {
+  valAutoColors.textContent = autoColorsSlider.value;
+  valCmykLevels.textContent = cmykLevelsSlider.value;
+  valHalftoneSize.textContent = `${halftoneSizeSlider.value} px`;
+  valPreBlur.textContent = preBlurSlider.value;
+  valDespeckle.textContent = despeckleSlider.value;
+  valEdgeSensitivity.textContent = edgeSensitivitySlider.value;
+  valEdgeThickness.textContent = `${edgeThicknessSlider.value} px`;
+  valEdgeStrength.textContent = `${edgeStrengthSlider.value}%`;
+  valBrightness.textContent = adjBrightness.value;
+  valContrast.textContent = adjContrast.value;
+  valSaturation.textContent = adjSaturation.value;
+  valHue.textContent = `${adjHue.value}\u00b0`;
+}
+
+var liveUpdateTimer = null;
+
+function scheduleLiveUpdate(onlyEdges = false) {
+  syncSliderLabels();
+  if (!loadedImage) return;
+
+  clearTimeout(liveUpdateTimer);
+  liveUpdateTimer = setTimeout(() => {
+    if (onlyEdges && outputMode === "poster" && lastRenderState) {
+      applyPosterOverridesAndRedraw(false);
+    } else {
+      renderCurrentMode();
+    }
+  }, 100);
+}
+
+[
+  autoColorsSlider,
+  cmykLevelsSlider,
+  halftoneSizeSlider,
+  preBlurSlider,
+  despeckleSlider,
+  adjBrightness,
+  adjContrast,
+  adjSaturation,
+  adjHue
+].forEach((slider) => {
+  slider.addEventListener("input", () => scheduleLiveUpdate(false));
+});
+
+[edgeSensitivitySlider, edgeThicknessSlider, edgeStrengthSlider].forEach((slider) => {
+  slider.addEventListener("input", () => scheduleLiveUpdate(true));
+});
+
+[autoEnhance, resolutionSelect].forEach((el) => {
+  el.addEventListener("change", () => {
+    if (loadedImage) renderCurrentMode();
+  });
+});
+
+generateBtn.addEventListener("click", () => {
+  if (!loadedImage) {
+    alert("Primero sube o arrastra una imagen.");
+    return;
+  }
+  renderCurrentMode();
+});
+
+refreshBtn.addEventListener("click", () => {
+  if (loadedImage) renderCurrentMode();
+});
+
 function applyCanvasZoom() {
   if (!hasResult || !resultCanvas.width || !resultCanvas.height) return;
 
