@@ -936,36 +936,6 @@ function attachDropZone(el) {
 
 attachDropZone(canvasContainer);
 attachDropZone(leftDropZone);
-function attachDropZone(el) {
-  let dragDepth = 0;
-  el.addEventListener("dragenter", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth++;
-    el.classList.add("drag-over");
-  });
-  el.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  el.addEventListener("dragleave", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) el.classList.remove("drag-over");
-  });
-  el.addEventListener("drop", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth = 0;
-    el.classList.remove("drag-over");
-    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) loadImageFile(file);
-  });
-}
-
-attachDropZone(canvasContainer);
-attachDropZone(leftDropZone);
 
 function setupCropCanvas() {
   if (!loadedImage) return;
