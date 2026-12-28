@@ -234,14 +234,20 @@
           </p>
           
           <div class="saved-palettes-box">
-            <label for="paletteNameInput" style="font-weight: 600; color: var(--text);">Paletas predefinidas y guardadas</label>
+            <label for="savedPalettesSelect" style="font-weight: 600; color: var(--text);">Paletas predefinidas y guardadas</label>
             <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <select id="savedPalettesSelect" style="flex: 1; min-width: 0;"></select>
+              <button type="button" class="btn-small" id="applySelectedPaletteBtn" title="Volver a cargar la paleta seleccionada">
+                Usar
+              </button>
+              <button type="button" class="btn-small" id="deleteSavedPaletteBtn" title="Borrar esta paleta guardada" style="display: none;"></button>
+            </div>
+            <div style="display: flex; gap: 6px;">
               <input type="text" id="paletteNameInput" placeholder="Guardar paleta actual..." />
               <button type="button" class="btn-small" id="savePaletteBtn" style="white-space: nowrap;">
                 Guardar
               </button>
             </div>
-            <div id="savedPalettesList" style="font-size: 0.82rem; color: var(--muted);"></div>
           </div>
 
           <div id="paletteList" class="palette-grid"></div>

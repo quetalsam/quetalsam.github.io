@@ -357,7 +357,9 @@ const applyBulkLimitBtn = document.getElementById("applyBulkLimitBtn");
 const clearLimitsBtn = document.getElementById("clearLimitsBtn");
 const paletteNameInput = document.getElementById("paletteNameInput");
 const savePaletteBtn = document.getElementById("savePaletteBtn");
-const savedPalettesList = document.getElementById("savedPalettesList");
+const savedPalettesSelect = document.getElementById("savedPalettesSelect");
+const applySelectedPaletteBtn = document.getElementById("applySelectedPaletteBtn");
+const deleteSavedPaletteBtn = document.getElementById("deleteSavedPaletteBtn");
 
 const autoEnhance = document.getElementById("autoEnhance");
 const adjBrightness = document.getElementById("adjBrightness");
@@ -1328,69 +1330,22 @@ function renderPalette() {
   paletteList.appendChild(addCard);
 }
 
-function createSavedPaletteRow(item, isBuiltin, localIdx) {
-  const row = document.createElement("div");
-  row.className = "saved-palette-item";
-
-  const left = document.createElement("div");
-  left.style.overflow = "hidden";
-
-  const nameEl = document.createElement("div");
-  nameEl.style.fontWeight = "600";
-  nameEl.style.color = "var(--text)";
-  nameEl.textContent = item.name;
-  if (isBuiltin) {
-    const badge = document.createElement("span");
-    badge.className = "badge-builtin";
-    badge.textContent = item.badge || "Preset";
-    nameEl.appendChild(badge);
+function getSelectedPaletteColors() {
+  const val = savedPalettesSelect.value || "";
+  if (val.startsWith("builtin:")) {
+    const idx = parseInt(val.slice(8), 10);
+    return BUILTIN_PALETTES[idx] ? BUILTIN_PALETTES[idx].colors : null;
   }
-
-  const dots = document.createElement("div");
-  dots.className = "saved-palette-dots";
-  const normalized = normalizeColorList(item.colors);
-  normalized.slice(0, 10).forEach((c) => {
-    const d = document.createElement("span");
-    d.className = "mini-dot";
-    d.style.backgroundColor = c.hex;
-    dots.appendChild(d);
-  });
-  if (normalized.length > 10) {
-    const extra = document.createElement("span");
-    extra.textContent = `+${normalized.length - 10}`;
-    extra.style.fontSize = "0.75rem";
-    dots.appendChild(extra);
+  if (val.startsWith("saved:")) {
+    const idx = parseInt(val.slice(6), 10);
+    return savedPalettes[idx] ? savedPalettes[idx].colors : null;
   }
+  return null;
+}
 
-  left.appendChild(nameEl);
-  left.appendChild(dots);
-
-  const actions = document.createElement("div");
-  actions.style.display = "flex";
-  actions.style.gap = "4px";
-
-  const loadBtn = document.createElement("button");
-  loadBtn.className = "btn-small";
-  loadBtn.textContent = "Usar";
-  loadBtn.addEventListener("click", () => applyPalettePreset(item.colors));
-  actions.appendChild(loadBtn);
-
-  if (!isBuiltin) {
-    const delBtn = document.createElement("button");
-    delBtn.className = "btn-small";
-    delBtn.innerHTML = SVG_TRASH;
-    delBtn.title = "Borrar esta paleta";
-    delBtn.addEventListener("click", () => {
-      savedPalettes.splice(localIdx, 1);
-      persistSavedPalettes();
-      renderSavedPalettes();
-    });
-    actions.appendChild(delBtn);
-  }
-
-  row.appendChild(left);
-  row.appendChild(actions);
-  return row;
+function updateSavedPaletteButtons() {
+  const isUserSaved = (savedPalettesSelect.value || "").startsWith("saved:");
+  deleteSavedPaletteBtn.style.display = isUserSaved ? "inline-flex" : "none";
 }
 
 function applyPalettePreset(rawColors) {
@@ -1432,10 +1387,72 @@ function applyPalettePreset(rawColors) {
 }
 
 function renderSavedPalettes() {
-  savedPalettesList.innerHTML = "";
-  BUILTIN_PALETTES.forEach((bp) => savedPalettesList.appendChild(createSavedPaletteRow(bp, true, -1)));
-  savedPalettes.forEach((sp, idx) => savedPalettesList.appendChild(createSavedPaletteRow(sp, false, idx)));
+  const prevValue = savedPalettesSelect.value;
+  savedPalettesSelect.innerHTML = "";
+  deleteSavedPaletteBtn.innerHTML = SVG_TRASH;
+
+  const builtinGroup = document.createElement("optgroup");
+  builtinGroup.label = "Predefinidas";
+  BUILTIN_PALETTES.forEach((bp, idx) => {
+    const opt = document.createElement("option");
+    opt.value = `builtin:${idx}`;
+    opt.textContent = `${bp.name} [${bp.badge || "Preset"}]`;
+    builtinGroup.appendChild(opt);
+  });
+  savedPalettesSelect.appendChild(builtinGroup);
+
+  if (savedPalettes.length > 0) {
+    const savedGroup = document.createElement("optgroup");
+    savedGroup.label = "Mis paletas guardadas";
+    savedPalettes.forEach((sp, idx) => {
+      const opt = document.createElement("option");
+      opt.value = `saved:${idx}`;
+      opt.textContent = `${sp.name} (${sp.colors.length} colores)`;
+      savedGroup.appendChild(opt);
+    });
+    savedPalettesSelect.appendChild(savedGroup);
+  }
+
+  const activeSignature = palette.map((c) => c.hex).join(",");
+  let matchedValue = "";
+  BUILTIN_PALETTES.forEach((bp, idx) => {
+    if (!matchedValue && bp.colors.map((c) => normalizeHex(c.hex || c)).join(",") === activeSignature) {
+      matchedValue = `builtin:${idx}`;
+    }
+  });
+  savedPalettes.forEach((sp, idx) => {
+    if (!matchedValue && sp.colors.map((c) => normalizeHex(c.hex || c)).join(",") === activeSignature) {
+      matchedValue = `saved:${idx}`;
+    }
+  });
+
+  if (matchedValue) savedPalettesSelect.value = matchedValue;
+  else if (prevValue && savedPalettesSelect.querySelector(`option[value="${prevValue}"]`)) savedPalettesSelect.value = prevValue;
+
+  updateSavedPaletteButtons();
 }
+
+savedPalettesSelect.addEventListener("change", () => {
+  updateSavedPaletteButtons();
+  const colors = getSelectedPaletteColors();
+  if (colors) applyPalettePreset(colors);
+});
+
+applySelectedPaletteBtn.addEventListener("click", () => {
+  const colors = getSelectedPaletteColors();
+  if (colors) applyPalettePreset(colors);
+});
+
+deleteSavedPaletteBtn.addEventListener("click", () => {
+  const val = savedPalettesSelect.value || "";
+  if (!val.startsWith("saved:")) return;
+  const idx = parseInt(val.slice(6), 10);
+  if (!Number.isNaN(idx) && savedPalettes[idx]) {
+    savedPalettes.splice(idx, 1);
+    persistSavedPalettes();
+    renderSavedPalettes();
+  }
+});
 
 applyBulkLimitBtn.addEventListener("click", () => {
   const raw = bulkLimitInput.value.trim();
