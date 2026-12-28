@@ -291,6 +291,7 @@ let outputMode = "poster";
 let zoomFactor = 1;
 let rafPending = false;
 let hasResult = false;
+let isCompareSplit = false;
 let posterImageData = null;
 let originalCropImageData = null;
 
@@ -413,6 +414,11 @@ const zoomResetBtn = document.getElementById("zoomResetBtn");
 const zoomInBtn = document.getElementById("zoomInBtn");
 const canvasContainer = document.getElementById("canvasContainer");
 const resultCanvas = document.getElementById("resultCanvas");
+const canvasStage = document.getElementById("canvasStage");
+const originalPane = document.getElementById("originalPane");
+const originalPreviewCanvas = document.getElementById("originalPreviewCanvas");
+const origCtx = originalPreviewCanvas.getContext("2d");
+const resultPaneLabel = document.getElementById("resultPaneLabel");
 const ctx = resultCanvas.getContext("2d");
 const placeholderMsg = document.getElementById("placeholderMsg");
 const patternAlert = document.getElementById("patternAlert");
@@ -787,6 +793,27 @@ resetLevelsBtn.addEventListener("click", () => {
 /* =========================================================================
    5. CARGA DE IMAGEN Y RECORTE INTERACTIVO
    ========================================================================= */
+function applyLoadedImageObject(img) {
+  loadedImage = img;
+  colorOverrides.clear();
+  closeColorEditor();
+  pixelUndoStack = [];
+  pixelRedoStack = [];
+  posterUndoStack = [];
+  posterRedoStack = [];
+  hasManualPixelEdits = false;
+  patternData = [];
+  lastRenderState = null;
+  pixelCacheKey = "";
+  posterCacheKey = "";
+  updateUndoRedoButtons();
+  cropRect = { x: 0, y: 0, w: img.width, h: img.height };
+  cropWrapper.style.display = "block";
+  setupCropCanvas();
+  if (keepAspect.checked) updateAspectRows();
+  renderCurrentMode();
+}
+
 function loadImageFile(file) {
   if (!file || !file.type.startsWith("image/")) {
     alert("Por favor, selecciona un archivo de imagen v\u00e1lido.");
@@ -795,29 +822,38 @@ function loadImageFile(file) {
   const reader = new FileReader();
   reader.onload = (event) => {
     const img = new Image();
-    img.onload = () => {
-      loadedImage = img;
-      colorOverrides.clear();
-      closeColorEditor();
-	  pixelUndoStack = [];
-      pixelRedoStack = [];
-      posterUndoStack = [];
-      posterRedoStack = [];
-      hasManualPixelEdits = false;
-      patternData = [];
-      lastRenderState = null;
-      pixelCacheKey = "";
-      posterCacheKey = "";
-      updateUndoRedoButtons();
-      cropRect = { x: 0, y: 0, w: img.width, h: img.height };
-      cropWrapper.style.display = "block";
-      setupCropCanvas();
-      if (keepAspect.checked) updateAspectRows();
-      renderCurrentMode();
-    };
+    img.onload = () => applyLoadedImageObject(img);
     img.src = event.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+function loadImageFromUrl(url) {
+  if (!url) return;
+  const img = new Image();
+  if (!url.startsWith("data:") && !url.startsWith("blob:")) {
+    img.crossOrigin = "anonymous";
+  }
+  img.onload = () => applyLoadedImageObject(img);
+  img.onerror = () => {
+    alert("Ese sitio web bloquea arrastrar la imagen directamente (CORS). Haz clic derecho \u2192 'Copiar imagen' y p\u00e9gala aqu\u00ed con Cmd+V / Ctrl+V.");
+  };
+  img.src = url;
+}
+
+function extractImageUrlFromDataTransfer(dt) {
+  if (!dt) return null;
+  const html = dt.getData("text/html");
+  if (html) {
+    const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match && match[1]) return match[1].replace(/&amp;/g, "&");
+  }
+  const uri = dt.getData("text/uri-list") || dt.getData("text/plain");
+  if (uri) {
+    const first = uri.split(/\r?\n/).find((line) => line && !line.startsWith("#"));
+    if (first && (/^data:image\//i.test(first) || /^https?:\/\//i.test(first))) return first.trim();
+  }
+  return null;
 }
 
 imageInput.addEventListener("change", (e) => {
@@ -825,6 +861,81 @@ imageInput.addEventListener("change", (e) => {
   if (file) loadImageFile(file);
 });
 
+document.addEventListener("paste", (e) => {
+  const tag = e.target && e.target.tagName;
+  if ((tag === "INPUT" && e.target.type !== "file") || tag === "TEXTAREA") return;
+
+  const dt = e.clipboardData;
+  if (!dt) return;
+
+  if (dt.items) {
+    for (const item of dt.items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          loadImageFile(file);
+          return;
+        }
+      }
+    }
+  }
+  if (dt.files && dt.files[0] && dt.files[0].type.startsWith("image/")) {
+    e.preventDefault();
+    loadImageFile(dt.files[0]);
+    return;
+  }
+  const url = extractImageUrlFromDataTransfer(dt);
+  if (url) {
+    e.preventDefault();
+    loadImageFromUrl(url);
+  }
+});
+
+function attachDropZone(el) {
+  let dragDepth = 0;
+  el.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepth++;
+    el.classList.add("drag-over");
+  });
+  el.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  el.addEventListener("dragleave", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) el.classList.remove("drag-over");
+  });
+  el.addEventListener("drop", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepth = 0;
+    el.classList.remove("drag-over");
+    const dt = e.dataTransfer;
+    const file = dt && dt.files && dt.files[0];
+    if (file && file.type.startsWith("image/")) {
+      loadImageFile(file);
+      return;
+    }
+    if (dt && dt.items) {
+      for (const item of dt.items) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) { loadImageFile(f); return; }
+        }
+      }
+    }
+    const url = extractImageUrlFromDataTransfer(dt);
+    if (url) loadImageFromUrl(url);
+  });
+}
+
+attachDropZone(canvasContainer);
+attachDropZone(leftDropZone);
 function attachDropZone(el) {
   let dragDepth = 0;
   el.addEventListener("dragenter", (e) => {
@@ -2128,6 +2239,7 @@ function renderPosterized() {
   workCtx.drawImage(loadedImage, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, outW, outH);
 
   originalCropImageData = workCtx.getImageData(0, 0, outW, outH);
+  syncOriginalPreviewCanvas();
   const rawData = originalCropImageData.data;
 
   const adjustedBuf = applyColorAdjustments(rawData, outW, outH);
@@ -2409,6 +2521,7 @@ function buildOriginalCompareForPixel() {
     gridRows * CELL_SIZE
   );
   originalCropImageData = tctx.getImageData(0, 0, w, h);
+  syncOriginalPreviewCanvas();
 }
 
 function renderPixelPattern() {
@@ -3471,14 +3584,30 @@ document.addEventListener("keydown", (e) => {
 /* =========================================================================
    13. COMPARADOR, ZOOM, DESCARGA Y BUCLE PRINCIPAL
    ========================================================================= */
+function syncOriginalPreviewCanvas() {
+  if (!originalCropImageData) return;
+  originalPreviewCanvas.width = originalCropImageData.width;
+  originalPreviewCanvas.height = originalCropImageData.height;
+  origCtx.putImageData(originalCropImageData, 0, 0);
+}
+
+function syncCompareSplitUI() {
+  originalPane.style.display = isCompareSplit ? "flex" : "none";
+  resultPaneLabel.style.display = isCompareSplit ? "inline-block" : "none";
+  compareBtn.classList.toggle("comparing", isCompareSplit);
+  if (isCompareSplit) syncOriginalPreviewCanvas();
+}
+
 function markResultReady() {
   hasResult = true;
   placeholderMsg.style.display = "none";
+  canvasStage.style.display = "flex";
   resultCanvas.style.display = "block";
   compareBtn.disabled = false;
   refreshBtn.disabled = false;
   downloadBtn.disabled = false;
   zoomResetBtn.disabled = false;
+  syncCompareSplitUI();
 }
 
 function renderCurrentMode() {
@@ -3487,88 +3616,11 @@ function renderCurrentMode() {
   else renderPixelPattern();
 }
 
-function showOriginalPreview() {
-  if (!hasResult || !originalCropImageData) return;
-  ctx.putImageData(originalCropImageData, 0, 0);
-  compareBtn.classList.add("comparing");
-}
-
-function showPosterPreview() {
-  if (!hasResult || !posterImageData) return;
-  ctx.putImageData(posterImageData, 0, 0);
-  compareBtn.classList.remove("comparing");
-}
-
-compareBtn.addEventListener("pointerdown", showOriginalPreview);
-compareBtn.addEventListener("pointerup", showPosterPreview);
-compareBtn.addEventListener("pointerleave", showPosterPreview);
-compareBtn.addEventListener("pointercancel", showPosterPreview);
-
-function syncSliderLabels() {
-  valAutoColors.textContent = autoColorsSlider.value;
-  valCmykLevels.textContent = cmykLevelsSlider.value;
-  valHalftoneSize.textContent = `${halftoneSizeSlider.value} px`;
-  valPreBlur.textContent = preBlurSlider.value;
-  valDespeckle.textContent = despeckleSlider.value;
-  valEdgeSensitivity.textContent = edgeSensitivitySlider.value;
-  valEdgeThickness.textContent = `${edgeThicknessSlider.value} px`;
-  valEdgeStrength.textContent = `${edgeStrengthSlider.value}%`;
-  valBrightness.textContent = adjBrightness.value;
-  valContrast.textContent = adjContrast.value;
-  valSaturation.textContent = adjSaturation.value;
-  valHue.textContent = `${adjHue.value}\u00b0`;
-}
-
-let liveUpdateTimer = null;
-
-function scheduleLiveUpdate(onlyEdges = false) {
-  syncSliderLabels();
-  if (!loadedImage) return;
-
-  clearTimeout(liveUpdateTimer);
-  liveUpdateTimer = setTimeout(() => {
-    if (onlyEdges && outputMode === "poster" && lastRenderState) {
-      applyPosterOverridesAndRedraw(false);
-    } else {
-      renderCurrentMode();
-    }
-  }, 100);
-}
-
-[
-  autoColorsSlider,
-  cmykLevelsSlider,
-  halftoneSizeSlider,
-  preBlurSlider,
-  despeckleSlider,
-  adjBrightness,
-  adjContrast,
-  adjSaturation,
-  adjHue
-].forEach((slider) => {
-  slider.addEventListener("input", () => scheduleLiveUpdate(false));
-});
-
-[edgeSensitivitySlider, edgeThicknessSlider, edgeStrengthSlider].forEach((slider) => {
-  slider.addEventListener("input", () => scheduleLiveUpdate(true));
-});
-
-[autoEnhance, resolutionSelect].forEach((el) => {
-  el.addEventListener("change", () => {
-    if (loadedImage) renderCurrentMode();
-  });
-});
-
-generateBtn.addEventListener("click", () => {
-  if (!loadedImage) {
-    alert("Primero sube o arrastra una imagen.");
-    return;
-  }
-  renderCurrentMode();
-});
-
-refreshBtn.addEventListener("click", () => {
-  if (loadedImage) renderCurrentMode();
+compareBtn.addEventListener("click", () => {
+  if (!hasResult) return;
+  isCompareSplit = !isCompareSplit;
+  syncCompareSplitUI();
+  applyCanvasZoom();
 });
 
 function applyCanvasZoom() {
@@ -3580,15 +3632,30 @@ function applyCanvasZoom() {
   const maxW = Math.max(120, canvasContainer.clientWidth - padX);
   const maxH = Math.max(120, canvasContainer.clientHeight - padY);
 
-  const fitScale = Math.min(maxW / resultCanvas.width, maxH / resultCanvas.height);
+  const paneLabelH = isCompareSplit ? 18 : 0;
+  const availW = isCompareSplit ? Math.max(80, (maxW - 14) / 2) : maxW;
+  const availH = Math.max(80, maxH - paneLabelH);
+
+  const fitScale = Math.min(availW / resultCanvas.width, availH / resultCanvas.height);
   const targetW = Math.max(24, Math.round(resultCanvas.width * fitScale * zoomFactor));
   const targetH = Math.max(24, Math.round(resultCanvas.height * fitScale * zoomFactor));
 
-  canvasContainer.classList.toggle("zoomed", targetW > maxW + 1 || targetH > maxH + 1);
+  const stageW = isCompareSplit ? targetW * 2 + 12 : targetW;
+  const stageH = targetH + paneLabelH;
+
+  canvasContainer.classList.toggle("zoomed", stageW > maxW + 1 || stageH > maxH + 1);
+
   resultCanvas.style.maxWidth = "none";
   resultCanvas.style.maxHeight = "none";
   resultCanvas.style.width = `${targetW}px`;
   resultCanvas.style.height = `${targetH}px`;
+
+  if (isCompareSplit) {
+    originalPreviewCanvas.style.maxWidth = "none";
+    originalPreviewCanvas.style.maxHeight = "none";
+    originalPreviewCanvas.style.width = `${targetW}px`;
+    originalPreviewCanvas.style.height = `${targetH}px`;
+  }
 
   zoomResetBtn.textContent = `${Math.round(zoomFactor * 100)}%`;
   zoomOutBtn.disabled = zoomFactor <= ZOOM_STEPS[0];
