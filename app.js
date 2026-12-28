@@ -24,7 +24,7 @@ const BUILTIN_PALETTES = [
     ]
   },
   {
-    name: "Basic + Pastel 600 (19 colores)",
+    name: "Basic + Pastel 600 (18 colores)",
     badge: "Plus-Plus",
     colors: [
       { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
@@ -39,10 +39,9 @@ const BUILTIN_PALETTES = [
       { name: "Mandarina",           hex: "#F28426", limit: 178 },
       { name: "Marfil C\u00e1lido",  hex: "#F3DDBB", limit: 126 },
       { name: "Crema",               hex: "#D4BA8B", limit: 126 },
-      { name: "Humo Claro",          hex: "#89C3EB", limit: 126 },
+      { name: "Humo Claro",          hex: "#89C3EB", limit: 226 },
       { name: "Azul Prusia",         hex: "#223049", limit: 126 },
       { name: "Rosa Pastel",         hex: "#EE7BA6", limit: 100 },
-      { name: "Azul Pastel",         hex: "#83C5F4", limit: 100 },
       { name: "Lila Pastel",         hex: "#AD8FD3", limit: 100 },
       { name: "Verde Pastel",        hex: "#AEE07D", limit: 100 },
       { name: "Amarillo Pastel",     hex: "#FBE375", limit: 100 }
