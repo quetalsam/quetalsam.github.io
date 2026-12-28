@@ -246,20 +246,19 @@
             </div>
           </div>
 
-           <hr style="border: none; border-top: 1px solid var(--border); margin: 12px 0;" />
-
-          <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
-            Pulsa el cuadro para cambiar tono, el nombre para editarlo y la casilla derecha para el stock.
-          </p>
-
-          <div id="paletteList" class="palette-grid"></div>
-
-          <div class="bulk-limit-row">
-            <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Stock todos:</span>
-            <input type="number" id="bulkLimitInput" value="170" min="0" />
-            <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
-            <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin l&iacute;mite (&infin;)">&infin; Todos</button>
-          </div>
+          <details class="palette-stock-details">
+            <summary>Editar colores y stock de fichas</summary>
+            <p class="helper-text" style="margin-top: 0; margin-bottom: 8px;">
+              Pulsa el cuadro para cambiar tono, el nombre para editarlo y la casilla derecha para el stock.
+            </p>
+            <div id="paletteList" class="palette-grid"></div>
+            <div class="bulk-limit-row" style="margin-bottom: 0;">
+              <span style="font-size: 0.78rem; color: var(--muted); white-space: nowrap;">Stock todos:</span>
+              <input type="number" id="bulkLimitInput" value="170" min="0" />
+              <button type="button" class="btn-small" id="applyBulkLimitBtn">Aplicar</button>
+              <button type="button" class="btn-small" id="clearLimitsBtn" title="Dejar todos sin l&iacute;mite (&infin;)">&infin; Todos</button>
+            </div>
+          </details>
         </div>
       </div>
 
