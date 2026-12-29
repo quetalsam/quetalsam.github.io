@@ -583,7 +583,29 @@
       </button>
     </div>
   </div>
-
+<!-- Modal de guardado para iOS (Fototeca / Archivos) -->
+  <div id="iosExportModal" class="export-modal" role="dialog" aria-label="Guardar imagen" style="display: none;">
+    <div class="export-modal-card">
+      <div class="color-editor-head">
+        <span class="color-editor-title">Guardar resultado</span>
+        <button type="button" id="closeExportModalBtn" class="popover-close-btn" title="Cerrar">&times;</button>
+      </div>
+      <p class="helper-text" style="margin-top: 0; margin-bottom: 10px;">
+        <strong>En iPhone/iPad:</strong> mant&eacute;n pulsada la imagen de abajo y elige <strong>&ldquo;Guardar en Fotos&rdquo;</strong> para enviarla directo a tu Fototeca.
+      </p>
+      <div class="export-preview-wrap">
+        <img id="exportPreviewImg" alt="Resultado listo para guardar" />
+      </div>
+      <div class="export-modal-actions">
+        <button type="button" class="btn-primary" id="shareExportBtn" style="display: none;">
+          &#128228; Compartir / Fototeca
+        </button>
+        <a id="fallbackDownloadLink" class="btn-outline" style="text-align: center; text-decoration: none;">
+          &#11015; Descargar archivo PNG
+        </a>
+      </div>
+    </div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1376,3 +1376,51 @@ canvas#originalPreviewCanvas {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   background: #fff;
 }
+
+.export-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.export-modal-card {
+  width: 100%;
+  max-width: 380px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+}
+
+.export-preview-wrap {
+  background: #f6f4f0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: center;
+  max-height: 52vh;
+  overflow: auto;
+}
+
+.export-preview-wrap img {
+  max-width: 100%;
+  max-height: 48vh;
+  height: auto;
+  border-radius: 4px;
+  display: block;
+  -webkit-touch-callout: default;
+}
+
+.export-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

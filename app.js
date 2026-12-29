@@ -3754,14 +3754,108 @@ window.addEventListener("resize", () => {
   if (activeEditorOrigHex) closeColorEditor();
 });
 
+const iosExportModal = document.getElementById("iosExportModal");
+const closeExportModalBtn = document.getElementById("closeExportModalBtn");
+const exportPreviewImg = document.getElementById("exportPreviewImg");
+const shareExportBtn = document.getElementById("shareExportBtn");
+const fallbackDownloadLink = document.getElementById("fallbackDownloadLink");
+
+const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+let activeExportBlobUrl = null;
+let activeExportFile = null;
+
+function closeExportModal() {
+  iosExportModal.style.display = "none";
+  if (activeExportBlobUrl) {
+    URL.revokeObjectURL(activeExportBlobUrl);
+    activeExportBlobUrl = null;
+  }
+  activeExportFile = null;
+}
+
+closeExportModalBtn.addEventListener("click", closeExportModal);
+iosExportModal.addEventListener("click", (e) => {
+  if (e.target === iosExportModal) closeExportModal();
+});
+
+shareExportBtn.addEventListener("click", async () => {
+  if (!activeExportFile || !navigator.share) return;
+  try {
+    await navigator.share({
+      files: [activeExportFile],
+      title: activeExportFile.name
+    });
+  } catch (err) {
+    if (err && err.name !== "AbortError") {
+      alert("Tu navegador no permite compartir archivos desde aqu\u00ed. Mant\u00e9n pulsada la imagen de arriba y elige 'Guardar en Fotos'.");
+    }
+  }
+});
+
+function triggerDesktopDownload(url, filename, isBlobUrl) {
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = url;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => {
+    link.remove();
+    if (isBlobUrl) URL.revokeObjectURL(url);
+  }, 8000);
+}
+
 downloadBtn.addEventListener("click", () => {
   if (!hasResult) return;
-  const link = document.createElement("a");
-  link.download = outputMode === "pixel"
+  const filename = outputMode === "pixel"
     ? `patron-plusplus-${gridCols}x${gridRows}.png`
     : `posterizado-${resultCanvas.width}x${resultCanvas.height}.png`;
-  link.href = resultCanvas.toDataURL("image/png");
-  link.click();
+
+  const handleReadyBlob = (blob) => {
+    if (!blob) {
+      const dataUrl = resultCanvas.toDataURL("image/png");
+      if (!isIOSDevice) {
+        triggerDesktopDownload(dataUrl, filename, false);
+        return;
+      }
+      exportPreviewImg.src = dataUrl;
+      fallbackDownloadLink.href = dataUrl;
+      fallbackDownloadLink.download = filename;
+      shareExportBtn.style.display = "none";
+      iosExportModal.style.display = "flex";
+      return;
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    if (!isIOSDevice) {
+      triggerDesktopDownload(blobUrl, filename, true);
+      return;
+    }
+
+    if (activeExportBlobUrl) URL.revokeObjectURL(activeExportBlobUrl);
+    activeExportBlobUrl = blobUrl;
+    activeExportFile = new File([blob], filename, { type: "image/png" });
+
+    exportPreviewImg.src = blobUrl;
+    fallbackDownloadLink.href = blobUrl;
+    fallbackDownloadLink.download = filename;
+
+    const canShareFiles = !!(
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({ files: [activeExportFile] })
+    );
+    shareExportBtn.style.display = canShareFiles ? "block" : "none";
+    iosExportModal.style.display = "flex";
+  };
+
+  if (resultCanvas.toBlob) {
+    resultCanvas.toBlob(handleReadyBlob, "image/png");
+  } else {
+    handleReadyBlob(null);
+  }
 });
 
 /* Inicializar */
