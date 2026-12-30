@@ -4,98 +4,30 @@
    ========================================================================= */
 const BUILTIN_PALETTES = [
   {
-    name: "Plus-Plus Basic (14 colores)",
+    name: "Plus-Plus +Monet+Hokusai",
     badge: "Plus-Plus",
     colors: [
-      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
-      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 316 },
-      { name: "Rojo Cadmio",         hex: "#D4322E", limit: 180 },
-      { name: "Amarillo Lim\u00f3n", hex: "#F7D426", limit: 174 },
-      { name: "Verde Musgo",         hex: "#2E7E3E", limit: 183 },
-      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
-      { name: "\u00cdndigo",         hex: "#513772", limit: 171 },
-      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
-      { name: "Sombra Natural",      hex: "#4A2D18", limit: 187 },
-      { name: "Mandarina",           hex: "#F28426", limit: 178 },
-      { name: "Marfil C\u00e1lido",  hex: "#F3DDBB", limit: 126 },
-      { name: "Crema",               hex: "#D4BA8B", limit: 126 },
-      { name: "Humo Claro",          hex: "#89C3EB", limit: 126 },
-      { name: "Azul Prusia",         hex: "#223049", limit: 126 }
-    ]
-  },
-  {
-    name: "Basic + Pastel 600 (18 colores)",
-    badge: "Plus-Plus",
-    colors: [
-      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
-      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 416 },
-      { name: "Rojo Cadmio",         hex: "#D4322E", limit: 180 },
-      { name: "Amarillo Lim\u00f3n", hex: "#F7D426", limit: 174 },
-      { name: "Verde Musgo",         hex: "#2E7E3E", limit: 183 },
-      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
-      { name: "\u00cdndigo",         hex: "#513772", limit: 171 },
-      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
-      { name: "Sombra Natural",      hex: "#4A2D18", limit: 187 },
-      { name: "Mandarina",           hex: "#F28426", limit: 178 },
-      { name: "Marfil C\u00e1lido",  hex: "#F3DDBB", limit: 126 },
-      { name: "Crema",               hex: "#D4BA8B", limit: 126 },
-      { name: "Humo Claro",          hex: "#89C3EB", limit: 226 },
-      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
-      { name: "Rosa Pastel",         hex: "#EE7BA6", limit: 100 },
-      { name: "Lila Pastel",         hex: "#AD8FD3", limit: 100 },
-      { name: "Verde Pastel",        hex: "#AEE07D", limit: 100 },
-      { name: "Amarillo Pastel",     hex: "#FBE375", limit: 100 }
-    ]
-  },
-  {
-    name: "Basic + Flower Shop 600 (19 colores)",
-    badge: "Plus-Plus",
-    colors: [
-      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
-      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 391 },
-      { name: "Rojo Cadmio",         hex: "#D4322E", limit: 180 },
-      { name: "Amarillo Lim\u00f3n", hex: "#F7D426", limit: 174 },
-      { name: "Verde Musgo",         hex: "#2E7E3E", limit: 258 },
-      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
-      { name: "\u00cdndigo",         hex: "#513772", limit: 171 },
-      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
-      { name: "Sombra Natural",      hex: "#4A2D18", limit: 252 },
-      { name: "Mandarina",           hex: "#F28426", limit: 178 },
-      { name: "Marfil C\u00e1lido",  hex: "#F3DDBB", limit: 126 },
-      { name: "Crema",               hex: "#D4BA8B", limit: 126 },
-      { name: "Humo Claro",          hex: "#89C3EB", limit: 126 },
-      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
-      { name: "Camel",               hex: "#C48B5A", limit: 95 },
-      { name: "Verde Pastel",        hex: "#AEE07D", limit: 95 },
-      { name: "Rosa Pastel",         hex: "#EE7BA6", limit: 70 },
-      { name: "Lila Pastel",         hex: "#AD8FD3", limit: 70 },
-      { name: "Amarillo Pastel",     hex: "#FBE375", limit: 55 }
-    ]
-  },
-  {
-    name: "Basic + 2x Monet 700 (20 colores)",
-    badge: "Plus-Plus",
-    colors: [
-      { name: "Negro Marfil",        hex: "#1D1E1F", limit: 160 },
-      { name: "Blanco Titanio",      hex: "#FCFCFC", limit: 396 },
-      { name: "Rojo Cadmio",         hex: "#D4322E", limit: 180 },
-      { name: "Amarillo Lim\u00f3n", hex: "#F7D426", limit: 174 },
-      { name: "Verde Musgo",         hex: "#2E7E3E", limit: 183 },
-      { name: "Azul Cobalto",        hex: "#1B55AC", limit: 273 },
-      { name: "\u00cdndigo",         hex: "#513772", limit: 171 },
-      { name: "Gris Perla",          hex: "#ADA8AD", limit: 170 },
-      { name: "Sombra Natural",      hex: "#4A2D18", limit: 187 },
-      { name: "Mandarina",           hex: "#F28426", limit: 178 },
-      { name: "Marfil C\u00e1lido",  hex: "#F3DDBB", limit: 126 },
-      { name: "Crema",               hex: "#D4BA8B", limit: 126 },
-      { name: "Humo Claro",          hex: "#89C3EB", limit: 126 },
-      { name: "Azul Prusia",         hex: "#223049", limit: 126 },
-      { name: "Turquesa",            hex: "#00B8C8", limit: 120 },
-      { name: "Verde Esmeralda",     hex: "#009E49", limit: 120 },
-      { name: "Verde Menta",         hex: "#66D3A6", limit: 110 },
-      { name: "Rosa Coral",          hex: "#F0789C", limit: 100 },
-      { name: "Burdeos",             hex: "#7A1E2E", limit: 90 },
-      { name: "Camel",               hex: "#C47A3C", limit: 80 }
+      { name: "Blanco Titanio",        hex: "#FCFCFC", limit: 337 }, // L* ~99
+      { name: "Amarillo Nápoles",      hex: "#F2D9B4", limit: 116 }, // L* ~88
+      { name: "Verde Celadón",         hex: "#98E8BB", limit: 120 }, // L* ~86
+      { name: "Amarillo Cadmio Medio", hex: "#F5C91A", limit: 174 }, // L* ~83
+      { name: "Azul Cerúleo",          hex: "#84C8EC", limit: 116 }, // L* ~78
+      { name: "Turquesa de Cobalto",   hex: "#4AD0D0", limit: 136 }, // L* ~77
+      { name: "Titanio Crudo",         hex: "#CBB088", limit: 116 }, // L* ~73
+      { name: "Verde Primavera",       hex: "#52C242", limit: 176 }, // L* ~70
+      { name: "Rosa Quinacridona",     hex: "#F08DAB", limit: 92 },  // L* ~70
+      { name: "Gris Ceniza",           hex: "#9A9C9E", limit: 242 }, // L* ~64
+      { name: "Naranja de Cadmio",     hex: "#F06E1C", limit: 178 }, // L* ~62
+      { name: "Siena Natural",         hex: "#BD8350", limit: 50 },  // L* ~60
+      { name: "Verde Permanente",      hex: "#269641", limit: 180 }, // L* ~55
+      { name: "Rojo Carmín",           hex: "#D11D28", limit: 182 }, // L* ~45
+      { name: "Azul Cobalto",          hex: "#1B59A8", limit: 264 }, // L* ~38
+      { name: "Violeta Dioxazina",     hex: "#533F87", limit: 171 }, // L* ~32
+      { name: "Rojo Indio",            hex: "#7D2622", limit: 44 },  // L* ~29
+      { name: "Verde Hooker",          hex: "#1C4830", limit: 44 },  // L* ~27
+      { name: "Tierra Sombra Tostada", hex: "#4D2C1E", limit: 187 }, // L* ~22
+      { name: "Azul Índigo",           hex: "#1B2D4D", limit: 116 }, // L* ~18
+      { name: "Negro Marfil",          hex: "#181818", limit: 160 }  // L* ~8
     ]
   },
   {
