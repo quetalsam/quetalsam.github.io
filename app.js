@@ -7,29 +7,29 @@ const BUILTIN_PALETTES = [
     name: "Plus-Plus +Monet+Hokusai",
     badge: "Plus-Plus",
     colors: [
-      { name: "Blanco Titanio",        hex: "#FCFCFC", limit: 337 }, // L* ~99
-      { name: "Amarillo Nápoles",      hex: "#F2D9B4", limit: 116 }, // L* ~88
-      { name: "Verde Celadón",         hex: "#98E8BB", limit: 120 }, // L* ~86
-      { name: "Amarillo Cadmio Medio", hex: "#F5C91A", limit: 174 }, // L* ~83
-      { name: "Azul Cerúleo",          hex: "#84C8EC", limit: 116 }, // L* ~78
-      { name: "Turquesa de Cobalto",   hex: "#4AD0D0", limit: 136 }, // L* ~77
-      { name: "Titanio Crudo",         hex: "#CBB088", limit: 116 }, // L* ~73
-      { name: "Verde Primavera",       hex: "#52C242", limit: 176 }, // L* ~70
-      { name: "Rosa Quinacridona",     hex: "#F08DAB", limit: 92 },  // L* ~70
-      { name: "Gris Ceniza",           hex: "#9A9C9E", limit: 242 }, // L* ~64
-      { name: "Naranja de Cadmio",     hex: "#F06E1C", limit: 178 }, // L* ~62
-      { name: "Siena Natural",         hex: "#BD8350", limit: 50 },  // L* ~60
-      { name: "Verde Permanente",      hex: "#269641", limit: 180 }, // L* ~55
-      { name: "Rojo Carmín",           hex: "#D11D28", limit: 182 }, // L* ~45
-      { name: "Azul Cobalto",          hex: "#1B59A8", limit: 264 }, // L* ~38
-      { name: "Violeta Dioxazina",     hex: "#533F87", limit: 171 }, // L* ~32
-      { name: "Rojo Indio",            hex: "#7D2622", limit: 44 },  // L* ~29
-      { name: "Verde Hooker",          hex: "#1C4830", limit: 44 },  // L* ~27
-      { name: "Tierra Sombra Tostada", hex: "#4D2C1E", limit: 187 }, // L* ~22
-      { name: "Azul Índigo",           hex: "#1B2D4D", limit: 116 }, // L* ~18
-      { name: "Negro Marfil",          hex: "#181818", limit: 160 }  // L* ~8
+      { name: "Blanco de titanio",    hex: "#FCFCFC", limit: 337 }, // L* ~99
+      { name: "Marfil",               hex: "#F2D9B4", limit: 116 }, // L* ~88
+      { name: "Verde veron\u00e9s",   hex: "#98E8BB", limit: 120 }, // L* ~86
+      { name: "Amarillo de cadmio",   hex: "#F5C91A", limit: 174 }, // L* ~83
+      { name: "Azul cer\u00faleo claro", hex: "#84C8EC", limit: 116 }, // L* ~78
+      { name: "Turquesa de cobalto",  hex: "#4AD0D0", limit: 136 }, // L* ~77
+      { name: "Titanio crudo",        hex: "#CBB088", limit: 116 }, // L* ~73
+      { name: "Verde cinabrio claro", hex: "#52C242", limit: 176 }, // L* ~70
+      { name: "Rosa quinacridona",    hex: "#F08DAB", limit: 92 },  // L* ~70
+      { name: "Gris neutro",          hex: "#9A9C9E", limit: 242 }, // L* ~64
+      { name: "Naranja de cadmio",    hex: "#F06E1C", limit: 178 }, // L* ~62
+      { name: "Siena natural",        hex: "#BD8350", limit: 50 },  // L* ~60
+      { name: "Verde esmeralda",      hex: "#269641", limit: 180 }, // L* ~55
+      { name: "Rojo carm\u00edn",     hex: "#D11D28", limit: 182 }, // L* ~45
+      { name: "Azul cobalto",         hex: "#1B59A8", limit: 264 }, // L* ~38
+      { name: "Violeta dioxazina",    hex: "#533F87", limit: 171 }, // L* ~32
+      { name: "Granate",              hex: "#7D2622", limit: 44 },  // L* ~29
+      { name: "Verde de Hooker",      hex: "#1C4830", limit: 44 },  // L* ~27
+      { name: "Sombra tostada",       hex: "#4D2C1E", limit: 187 }, // L* ~22
+      { name: "Azul de Prusia",       hex: "#1B2D4D", limit: 116 }, // L* ~18
+      { name: "Negro marfil",         hex: "#181818", limit: 160 }  // L* ~8
     ]
-  },
+  }
   {
     name: "Paleta de Zorn (4 pigmentos)",
     badge: "Pict\u00f3rica",
@@ -134,60 +134,67 @@ const BUILTIN_PALETTES = [
 ];
 
 const NAMED_COLORS = [
-  ["Negro Carb\u00f3n", 18, 17, 17],
-  ["Negro Marfil", 34, 32, 30],
-  ["Marino Oscuro", 4, 17, 61],
-  ["Gris Antracita", 62, 64, 68],
-  ["Gris Pizarra", 98, 104, 110],
-  ["Gris Medio", 136, 136, 136],
-  ["Gris Perla", 184, 184, 180],
-  ["Humo Claro", 222, 222, 218],
-  ["Blanco Titanio", 248, 247, 244],
-  ["Marfil C\u00e1lido", 244, 236, 218],
-  ["Beige", 234, 229, 207],
-  ["Crema", 242, 226, 194],
-  ["Sombra Natural", 68, 52, 38],
-  ["Sombra Tostada", 98, 62, 38],
-  ["Siena Tostada", 142, 74, 46],
-  ["Terracota", 188, 92, 58],
-  ["Ocre Amarillo", 206, 152, 52],
-  ["Ocre Dorado", 218, 172, 68],
-  ["Arena", 187, 177, 142],
-  ["Melocot\u00f3n", 238, 182, 140],
-  ["Granate", 104, 24, 34],
-  ["Carmes\u00ed", 168, 32, 48],
-  ["Bermell\u00f3n", 206, 58, 42],
-  ["Rojo Cadmio", 224, 64, 48],
-  ["Coral", 232, 112, 98],
-  ["Salm\u00f3n", 238, 146, 126],
-  ["Rosa Palo", 220, 168, 172],
-  ["Magenta", 212, 44, 128],
-  ["Naranja Cadmio", 236, 118, 34],
-  ["Mandarina", 244, 148, 48],
-  ["\u00c1mbar", 234, 178, 44],
-  ["Amarillo Lim\u00f3n", 244, 226, 62],
-  ["Amarillo N\u00e1poles", 244, 216, 132],
-  ["Verde Oliva", 104, 114, 52],
-  ["Verde Musgo", 68, 102, 58],
-  ["Verde Pino", 32, 76, 56],
-  ["Verde Esmeralda", 48, 148, 106],
-  ["Verde Veron\u00e9s", 78, 164, 118],
-  ["Verde Menta", 148, 214, 178],
-  ["Turquesa", 44, 172, 174],
-  ["Cian", 32, 178, 218],
-  ["Celeste", 120, 185, 253],
-  ["Azul Cer\u00faleo", 74, 144, 202],
-  ["Azul Cielo", 144, 194, 232],
-  ["Azul Cobalto", 42, 86, 166],
-  ["Ultramar", 0, 56, 167],
-  ["Azul Ultramar", 38, 62, 134],
-  ["Azul Prusia", 22, 42, 78],
-  ["\u00cdndigo", 54, 44, 106],
-  ["Violeta", 108, 62, 148],
-  ["Lavanda", 172, 152, 208],
-  ["P\u00farpura", 136, 42, 118]
+  ["Negro Carb\u00f3n",       18,  17,  17],
+  ["Negro Marfil",            28,  28,  30],
+  ["Gris Antracita",          62,  64,  68],
+  ["Gris Pizarra",            98, 104, 110],
+  ["Gris Neutro",            150, 152, 154],
+  ["Gris Perla",             192, 192, 188],
+  ["Blanco de Espa\u00f1a",  232, 229, 220],
+  ["Blanco de titanio",      248, 247, 244],
+  ["Blanco de zinc",         252, 253, 255],
+  ["Marfil",                 242, 222, 190],
+  ["Crema",                  242, 226, 194],
+  ["Titanio crudo",          203, 176, 136],
+  ["Arena",                  187, 177, 142],
+  ["Ocre p\u00e1lido",       206, 174, 120],
+  ["Sombra tostada",          77,  44,  30],
+  ["Sombra natural",          98,  82,  62],
+  ["Siena tostada",          142,  74,  46],
+  ["Siena natural",          189, 131,  80],
+  ["Terracota",              188,  92,  58],
+  ["Ocre amarillo",          206, 152,  52],
+  ["Ocre dorado",            218, 172,  68],
+  ["Melocot\u00f3n",         238, 182, 140],
+  ["Granate",                114,  30,  34],
+  ["Tierra roja",            142,  59,  46],
+  ["Carmes\u00ed",           168,  32,  48],
+  ["Rojo carm\u00edn",       209,  29,  40],
+  ["Rojo de cadmio",         224,  52,  42],
+  ["Bermell\u00f3n",         228,  72,  44],
+  ["Coral",                  232, 112,  98],
+  ["Salm\u00f3n",            238, 146, 126],
+  ["Rosa palo",              220, 168, 172],
+  ["Rosa quinacridona",      236, 126, 162],
+  ["Magenta",                212,  44, 128],
+  ["Naranja de cadmio",      240, 110,  28],
+  ["Mandarina",              244, 148,  48],
+  ["\u00c1mbar",             234, 178,  44],
+  ["Amarillo de cadmio",     245, 201,  26],
+  ["Amarillo lim\u00f3n",    244, 232,  62],
+  ["Amarillo N\u00e1poles",  244, 216, 132],
+  ["Tierra verde",            96, 118,  86],
+  ["Verde oliva",            104, 114,  52],
+  ["Verde musgo",             68, 102,  58],
+  ["Verde de Hooker",         28,  72,  48],
+  ["Verde esmeralda",         38, 150,  65],
+  ["Verde viridian",          34, 138, 104],
+  ["Verde cinabrio",          82, 194,  66],
+  ["Verde veron\u00e9s",     146, 224, 178],
+  ["Turquesa de cobalto",     74, 208, 208],
+  ["Turquesa",                36, 168, 172],
+  ["Cian",                    32, 178, 218],
+  ["Azul cer\u00faleo claro",132, 200, 236],
+  ["Azul cer\u00faleo",       74, 144, 202],
+  ["Azul cobalto",            27,  89, 168],
+  ["Azul ultramar",           38,  62, 148],
+  ["Azul de Prusia",          24,  44,  78],
+  ["\u00cdndigo",             54,  44, 106],
+  ["Violeta dioxazina",       83,  63, 135],
+  ["Violeta",                118,  66, 156],
+  ["Lavanda",                172, 152, 208],
+  ["P\u00farpura",           136,  42, 118]
 ];
-
 const DEFAULT_PIECES_PER_COLOR = 170;
 
 const SVG_TRASH = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -1313,6 +1320,7 @@ function applyPalettePreset(rawColors) {
 
   saveActivePalette();
   renderPalette();
+  renderSavedPalettes(); 
   activateCustomPaletteMode();
   if (loadedImage) renderCurrentMode();
 }
