@@ -210,10 +210,10 @@
         <span class="snes-btn-arrow">→</span>
       </a>
 
-      <a class="snes-btn btn-yellow" href="https://quetalsam.github.io/indexart">
+      <a class="snes-btn btn-yellow" href="https://quetalsam.github.io/indexaudio">
         <span class="snes-btn-left">
           <span class="snes-dot dot-y"></span>
-          <span>posterizart</span>
+          <span>dinAudioMP3+++</span>
         </span>
         <span class="snes-btn-arrow">→</span>
       </a>
