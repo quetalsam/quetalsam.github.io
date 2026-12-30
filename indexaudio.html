@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor a MP3 Universal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 sm:p-6">
+  <div class="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+
+    <!-- Cabecera -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Conversor a MP3</h1>
+        <p class="text-xs text-slate-400 mt-1">Procesamiento local en tu navegador · Sin subidas a servidores</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="bitrate" class="text-xs text-slate-400">Calidad:</label>
+        <select id="bitrate" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="128k">128 kbps</option>
+          <option value="192k" selected>192 kbps (Estándar)</option>
+          <option value="320k">320 kbps (Máxima)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Estado del motor -->
+    <div id="engineStatus" class="text-xs px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-slate-300 flex items-center gap-2">
+      <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="statusText">Inicializando motor FFmpeg...</span>
+    </div>
+
+    <!-- Zona Drag & Drop -->
+    <div id="dropZone"
+      class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition bg-slate-800/30 select-none">
+      <p class="text-slate-200 font-medium text-base">Arrastra aquí tus audios o haz clic para seleccionarlos</p>
+      <p class="text-xs text-slate-400 mt-2">
+        Admite varios archivos a la vez · WhatsApp (.opus, .ogg), .wav raros, .m4a, .aac, .amr, .mp4, .mov...
+      </p>
+      <input id="fileInput" type="file" multiple class="hidden"
+        accept="audio/*,video/*,.opus,.ogg,.oga,.amr,.wav,.caf,.m4a,.aac,.flac,.wma,.webm,.mp4,.mov" />
+    </div>
+
+    <!-- Lista de resultados / cola -->
+    <div id="queueSection" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-300">Archivos</h2>
+        <button id="clearBtn" class="text-xs text-slate-400 hover:text-slate-200 underline">Limpiar lista</button>
+      </div>
+      <div id="fileList" class="space-y-3"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const FF_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd';
+    const CORE_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const bitrateSelect = document.getElementById('bitrate');
+    const queueSection = document.getElementById('queueSection');
+    const fileList = document.getElementById('fileList');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    let ffmpegInstance = null;
+    let ffmpegLoadingPromise = null;
+    let currentProgressCb = null;
+    const recentLogs = [];
+    const createdBlobUrls = [];
+
+    // Cola secuencial para no saturar la memoria del navegador
+    const queue = [];
+    let isProcessing = false;
+
+    function setEngineStatus(text, state) {
+      statusText.textContent = text;
+      if (state === 'ready') {
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else if (state === 'error') {
+        statusDot.className = 'w-2 h-2 rounded-full bg-red-500';
+      } else {
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      }
+    }
+
+    async function toBlobURL(url, mimeType) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`No se pudo descargar ${url} (${res.status})`);
+      const buf = await res.arrayBuffer();
+      return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+    }
+
+    async function loadScriptFromText(code) {
+      const blobUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = blobUrl;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Error cargando script de FFmpeg'));
+          document.head.appendChild(script);
+        });
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
+    }
+
+    async function getFFmpeg() {
+      if (ffmpegInstance) return ffmpegInstance;
+      if (ffmpegLoadingPromise) return ffmpegLoadingPromise;
+
+      ffmpegLoadingPromise = (async () => {
+        setEngineStatus('Cargando motor FFmpeg (~31 MB, solo la primera vez)...', 'loading');
+
+        if (!window.FFmpegWASM) {
+          const res = await fetch(`${FF_BASE}/ffmpeg.js`);
+          if (!res.ok) throw new Error('Error descargando ffmpeg.js desde CDN');
+          const rawJs = await res.text();
+          // Permite ejecutar el Worker UMD como Worker clásico desde Blob URL (evita bloqueo CORS)
+          const patchedJs = rawJs.replace(/\{type:\s*["']module["']\}/g, '{}');
+          await loadScriptFromText(patchedJs);
+        }
+
+        const ffmpeg = new window.FFmpegWASM.FFmpeg();
+        ffmpeg.on('log', ({ message }) => {
+          recentLogs.push(message);
+          if (recentLogs.length > 25) recentLogs.shift();
+        });
+        ffmpeg.on('progress', ({ progress }) => {
+          if (typeof currentProgressCb === 'function' && Number.isFinite(progress)) {
+            const pct = Math.min(100, Math.max(0, Math.round(progress * 100)));
+            currentProgressCb(pct);
+          }
+        });
+
+        const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
+          toBlobURL(`${FF_BASE}/814.ffmpeg.js`, 'text/javascript'),
+          toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, 'text/javascript'),
+          toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm'),
+        ]);
+
+        await ffmpeg.load({ classWorkerURL, coreURL, wasmURL });
+        ffmpegInstance = ffmpeg;
+        setEngineStatus('Motor listo · Todo se procesa localmente en tu navegador', 'ready');
+        return ffmpeg;
+      })();
+
+      try {
+        return await ffmpegLoadingPromise;
+      } catch (err) {
+        ffmpegLoadingPromise = null;
+        setEngineStatus('Error cargando motor: ' + err.message, 'error');
+        throw err;
+      }
+    }
+
+    // Precargamos al abrir la página para que al soltar un archivo sea instantáneo
+    window.addEventListener('DOMContentLoaded', () => {
+      getFFmpeg().catch(() => {});
+    });
+
+    // Eventos Drag & Drop
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-slate-800/60');
+    });
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-slate-800/60');
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-slate-800/60');
+      if (e.dataTransfer.files.length) enqueueFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) {
+        enqueueFiles(fileInput.files);
+        fileInput.value = '';
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      createdBlobUrls.forEach((u) => URL.revokeObjectURL(u));
+      createdBlobUrls.length = 0;
+      fileList.innerHTML = '';
+      queueSection.classList.add('hidden');
+    });
+
+    function enqueueFiles(files) {
+      queueSection.classList.remove('hidden');
+      const bitrate = bitrateSelect.value;
+      const singleBatch = files.length === 1;
+
+      for (const file of files) {
+        const card = createFileCard(file.name, bitrate);
+        fileList.prepend(card.el);
+        queue.push({ file, bitrate, card, autoDownload: singleBatch });
+      }
+      processQueue();
+    }
+
+    function createFileCard(filename, bitrate) {
+      const el = document.createElement('div');
+      el.className = 'p-4 rounded-xl bg-slate-800/70 border border-slate-700/70 space-y-2.5';
+
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-sm font-medium text-slate-200 truncate" title="${escapeHtml(filename)}">${escapeHtml(filename)}</span>
+          <span class="badge text-xs px-2 py-0.5 rounded-md bg-slate-700 text-slate-300 shrink-0">En cola (${bitrate})</span>
+        </div>
+        <div class="progress-wrap w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
+          <div class="progress-bar bg-indigo-500 h-1.5 transition-all duration-150" style="width: 0%"></div>
+        </div>
+        <div class="result-area hidden pt-1 space-y-2"></div>
+      `;
+
+      return {
+        el,
+        badge: el.querySelector('.badge'),
+        progressWrap: el.querySelector('.progress-wrap'),
+        progressBar: el.querySelector('.progress-bar'),
+        resultArea: el.querySelector('.result-area'),
+      };
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    async function processQueue() {
+      if (isProcessing) return;
+      isProcessing = true;
+
+      while (queue.length > 0) {
+        const item = queue.shift();
+        await convertItem(item);
+      }
+
+      isProcessing = false;
+    }
+
+    async function convertItem({ file, bitrate, card, autoDownload }) {
+      const uid = Math.random().toString(36).slice(2, 9);
+      const extMatch = file.name.match(/\.([a-zA-Z0-9]+)$/);
+      const ext = extMatch ? extMatch[1].toLowerCase() : 'dat';
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'audio';
+      const outFilename = `${baseName}.mp3`;
+
+      const inputName = `in_${uid}.${ext}`;
+      const outputName = `out_${uid}.mp3`;
+
+      card.badge.textContent = 'Convirtiendo...';
+      card.badge.className = 'badge text-xs px-2 py-0.5 rounded-md bg-indigo-950 text-indigo-300 border border-indigo-700 shrink-0';
+
+      try {
+        const ffmpeg = await getFFmpeg();
+        recentLogs.length = 0;
+
+        currentProgressCb = (pct) => {
+          card.progressBar.style.width = `${pct}%`;
+          card.badge.textContent = `Convirtiendo ${pct}%`;
+        };
+
+        const fileBytes = new Uint8Array(await file.arrayBuffer());
+        await ffmpeg.writeFile(inputName, fileBytes);
+
+        const exitCode = await ffmpeg.exec([
+          '-y',
+          '-i', inputName,
+          '-vn',
+          '-ar', '44100',
+          '-ac', '2',
+          '-c:a', 'libmp3lame',
+          '-b:a', bitrate,
+          '-id3v2_version', '3',
+          outputName,
+        ]);
+
+        if (exitCode !== 0) {
+          const lastLog = recentLogs.slice(-3).join(' | ');
+          throw new Error(lastLog || `Código de error FFmpeg: ${exitCode}`);
+        }
+
+        const mp3Data = await ffmpeg.readFile(outputName);
+        const mp3Blob = new Blob([mp3Data.buffer], { type: 'audio/mpeg' });
+        const mp3Url = URL.createObjectURL(mp3Blob);
+        createdBlobUrls.push(mp3Url);
+
+        card.progressBar.style.width = '100%';
+        card.progressWrap.classList.add('hidden');
+        card.badge.textContent = `Listo · ${formatBytes(mp3Blob.size)}`;
+        card.badge.className = 'badge text-xs px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 border border-emerald-700 shrink-0';
+
+        card.resultArea.classList.remove('hidden');
+        card.resultArea.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <audio controls src="${mp3Url}" class="w-full h-9"></audio>
+            <a href="${mp3Url}" download="${escapeHtml(outFilename)}"
+              class="shrink-0 text-center bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-4 py-2 rounded-lg transition">
+              Descargar MP3
+            </a>
+          </div>
+        `;
+
+        if (autoDownload) {
+          const a = document.createElement('a');
+          a.href = mp3Url;
+          a.download = outFilename;
+          a.click();
+        }
+      } catch (err) {
+        card.progressWrap.classList.add('hidden');
+        card.badge.textContent = 'Error';
+        card.badge.className = 'badge text-xs px-2 py-0.5 rounded-md bg-red-950 text-red-300 border border-red-800 shrink-0';
+        card.resultArea.classList.remove('hidden');
+        card.resultArea.innerHTML = `<p class="text-xs text-red-300 break-words">No se pudo convertir: ${escapeHtml(err.message)}</p>`;
+      } finally {
+        currentProgressCb = null;
+        if (ffmpegInstance) {
+          await ffmpegInstance.deleteFile(inputName).catch(() => {});
+          await ffmpegInstance.deleteFile(outputName).catch(() => {});
+        }
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+  </script>
+</body>
+</html>
