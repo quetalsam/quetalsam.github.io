@@ -3403,6 +3403,8 @@ function updatePixelLegend() {
   legendDiv.innerHTML = "";
   resetAllOverridesBtn.style.display = "none";
 
+  const symbolMap = showSymbols.checked ? getPixelSymbolData().symbolMap : null;
+
   Array.from(allHexes)
     .map((hex) => ({ hex, count: counts.get(hex) || 0 }))
     .sort((a, b) => b.count - a.count)
@@ -3464,7 +3466,6 @@ function updatePixelLegend() {
   } else {
     patternAlert.style.display = "none";
   }
-  const symbolMap = showSymbols.checked ? getPixelSymbolData().symbolMap : null;
 }
 
 function updateLegendFromCurrent() {
