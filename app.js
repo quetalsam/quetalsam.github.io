@@ -29,7 +29,7 @@ const BUILTIN_PALETTES = [
       { name: "Azul de Prusia",       hex: "#1B2D4D", limit: 116 }, // L* ~18
       { name: "Negro marfil",         hex: "#181818", limit: 160 }  // L* ~8
     ]
-  }
+  },
   {
     name: "Paleta de Zorn (4 pigmentos)",
     badge: "Pict\u00f3rica",
@@ -193,7 +193,7 @@ const NAMED_COLORS = [
   ["Violeta dioxazina",       83,  63, 135],
   ["Violeta",                118,  66, 156],
   ["Lavanda",                172, 152, 208],
-  ["P\u00farpura",           136,  42, 118],
+  ["P\u00farpura",           136,  42, 118]
 ];
 const DEFAULT_PIECES_PER_COLOR = 170;
 
