@@ -338,6 +338,7 @@ const colsInput = document.getElementById("colsInput");
 const rowsInput = document.getElementById("rowsInput");
 const keepAspect = document.getElementById("keepAspect");
 const showGrid = document.getElementById("showGrid");
+const showSymbols = document.getElementById("showSymbols");
 const pixelUsePosterPipeline = document.getElementById("pixelUsePosterPipeline");
 const pixelDitheringSelect = document.getElementById("pixelDitheringSelect");
 const usePlusPlusPresetBtn = document.getElementById("usePlusPlusPresetBtn");
@@ -2413,6 +2414,16 @@ showGrid.addEventListener("change", () => {
   if (hasResult && outputMode === "pixel") {
     drawPixelCanvas();
     buildOriginalCompareForPixel();
+    applyCanvasZoom();
+  }
+});
+
+showSymbols.addEventListener("change", () => {
+  if (hasResult && outputMode === "pixel") {
+    drawPixelCanvas();
+    buildOriginalCompareForPixel();
+    applyCanvasZoom();
+    updatePixelLegend();
   }
 });
 
@@ -2428,7 +2439,7 @@ function buildOriginalCompareForPixel() {
   if (!loadedImage) return;
   const offset = showGrid.checked ? GRID_MARGIN : 0;
   const w = gridCols * CELL_SIZE + offset;
-  const h = gridRows * CELL_SIZE + offset;
+  const h = Math.max(gridRows * CELL_SIZE + offset, resultCanvas.height || 0);
   const tmp = document.createElement("canvas");
   tmp.width = w;
   tmp.height = h;
@@ -2877,20 +2888,97 @@ function runSmartAutoTune() {
   }
 }
 
+function getContrastTextColor(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 132 ? "#141414" : "#FFFFFF";
+}
+
+function getPixelSymbolData() {
+  const counts = new Map();
+  for (let r = 0; r < gridRows; r++) {
+    for (let c = 0; c < gridCols; c++) {
+      const hex = patternData[r][c];
+      counts.set(hex, (counts.get(hex) || 0) + 1);
+    }
+  }
+
+  // Orden fijo según la paleta activa para que las letras no bailen al retocar fichas
+  const orderedHexes = [];
+  const seen = new Set();
+  palette.forEach((c) => {
+    if (counts.has(c.hex) && !seen.has(c.hex)) {
+      orderedHexes.push(c.hex);
+      seen.add(c.hex);
+    }
+  });
+
+  // Colores extra (si estás en modo Auto o CMYK) ordenados de claro a oscuro
+  const extras = Array.from(counts.keys()).filter((h) => !seen.has(h));
+  extras.sort((a, b) => {
+    const ra = hexToRgb(a), rb = hexToRgb(b);
+    return (0.299 * rb.r + 0.587 * rb.g + 0.114 * rb.b) - (0.299 * ra.r + 0.587 * ra.g + 0.114 * ra.b);
+  });
+  orderedHexes.push(...extras);
+
+  const symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz";
+  const symbolMap = new Map();
+  const entries = orderedHexes.map((hex, idx) => {
+    const sym = idx < symbols.length ? symbols[idx] : `#${idx + 1}`;
+    symbolMap.set(hex, sym);
+    return { hex, sym, name: getColorDisplayName(hex), count: counts.get(hex) || 0 };
+  });
+
+  return { symbolMap, entries };
+}
+
 function drawPixelCanvas() {
   const withGrid = showGrid.checked;
+  const withSymbols = showSymbols.checked;
   const offset = withGrid ? GRID_MARGIN : 0;
+  const gridW = gridCols * CELL_SIZE + offset;
+  const gridH = gridRows * CELL_SIZE + offset;
 
-  resultCanvas.width = gridCols * CELL_SIZE + offset;
-  resultCanvas.height = gridRows * CELL_SIZE + offset;
+  let symbolMap = null;
+  let entries = [];
+  let legendCols = 1;
+  let legendH = 0;
+  const legendTopPad = 32;
+  const legendRowH = 24;
+  const legendBottomPad = 12;
+
+  if (withSymbols && patternData.length > 0) {
+    const res = getPixelSymbolData();
+    symbolMap = res.symbolMap;
+    entries = res.entries;
+    if (entries.length > 0) {
+      legendCols = Math.max(1, Math.floor((gridW - 16) / 210));
+      const legendRows = Math.ceil(entries.length / legendCols);
+      legendH = legendTopPad + legendRows * legendRowH + legendBottomPad;
+    }
+  }
+
+  resultCanvas.width = gridW;
+  resultCanvas.height = gridH + legendH;
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
 
   for (let r = 0; r < gridRows; r++) {
     for (let c = 0; c < gridCols; c++) {
-      ctx.fillStyle = patternData[r][c];
-      ctx.fillRect(offset + c * CELL_SIZE, offset + r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+      const hex = patternData[r][c];
+      const cx = offset + c * CELL_SIZE;
+      const cy = offset + r * CELL_SIZE;
+      ctx.fillStyle = hex;
+      ctx.fillRect(cx, cy, CELL_SIZE, CELL_SIZE);
+
+      if (withSymbols && symbolMap) {
+        const sym = symbolMap.get(hex) || "";
+        ctx.fillStyle = getContrastTextColor(hex);
+        ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sym, cx + CELL_SIZE / 2, cy + CELL_SIZE / 2 + 0.5);
+      }
     }
   }
 
@@ -2901,14 +2989,14 @@ function drawPixelCanvas() {
       const x = offset + c * CELL_SIZE + 0.5;
       ctx.beginPath();
       ctx.moveTo(x, offset);
-      ctx.lineTo(x, resultCanvas.height);
+      ctx.lineTo(x, gridH);
       ctx.stroke();
     }
     for (let r = 0; r <= gridRows; r++) {
       const y = offset + r * CELL_SIZE + 0.5;
       ctx.beginPath();
       ctx.moveTo(offset, y);
-      ctx.lineTo(resultCanvas.width, y);
+      ctx.lineTo(gridW, y);
       ctx.stroke();
     }
 
@@ -2926,6 +3014,48 @@ function drawPixelCanvas() {
         ctx.fillText(r + 1, offset / 2, offset + r * CELL_SIZE + CELL_SIZE / 2);
       }
     }
+  }
+
+  if (withSymbols && entries.length > 0) {
+    const startY = gridH + 10;
+    ctx.strokeStyle = "#d8d4ce";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(8, startY);
+    ctx.lineTo(gridW - 8, startY);
+    ctx.stroke();
+
+    ctx.fillStyle = "#333";
+    ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LEYENDA DE COLORES", 10, startY + 12);
+
+    const colW = (gridW - 16) / legendCols;
+    entries.forEach((item, i) => {
+      const colIdx = i % legendCols;
+      const rowIdx = Math.floor(i / legendCols);
+      const x = 8 + colIdx * colW;
+      const y = gridH + legendTopPad + rowIdx * legendRowH;
+
+      ctx.fillStyle = item.hex;
+      ctx.fillRect(x + 2, y + 3, 17, 17);
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 2.5, y + 3.5, 16, 16);
+
+      ctx.fillStyle = getContrastTextColor(item.hex);
+      ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.sym, x + 10.5, y + 12);
+
+      ctx.fillStyle = "#222";
+      ctx.font = "11px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${item.name} (${item.count})`, x + 25, y + 12, Math.max(40, colW - 30));
+    });
   }
 
   posterImageData = ctx.getImageData(0, 0, resultCanvas.width, resultCanvas.height);
@@ -3281,7 +3411,8 @@ function updatePixelLegend() {
       const hasLimit = limit !== undefined && limit !== null && limit !== "";
       const limitNum = hasLimit ? parseInt(limit, 10) : Infinity;
       const overLimit = hasLimit && count > limitNum;
-      const labelName = getColorDisplayName(hex);
+      const symPrefix = symbolMap && symbolMap.get(hex) ? `[${symbolMap.get(hex)}] ` : "";
+      const labelName = symPrefix + getColorDisplayName(hex);
       const pct = ((count / totalCells) * 100).toFixed(1);
 
       if (overLimit) exceededList.push(`${labelName} (+${count - limitNum})`);
@@ -3333,6 +3464,7 @@ function updatePixelLegend() {
   } else {
     patternAlert.style.display = "none";
   }
+  const symbolMap = showSymbols.checked ? getPixelSymbolData().symbolMap : null;
 }
 
 function updateLegendFromCurrent() {
