@@ -193,7 +193,7 @@ const NAMED_COLORS = [
   ["Violeta dioxazina",       83,  63, 135],
   ["Violeta",                118,  66, 156],
   ["Lavanda",                172, 152, 208],
-  ["P\u00farpura",           136,  42, 118]
+  ["P\u00farpura",           136,  42, 118],
 ];
 const DEFAULT_PIECES_PER_COLOR = 170;
 
